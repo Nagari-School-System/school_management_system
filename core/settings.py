@@ -27,12 +27,15 @@ SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-development-only-key")
 # Automatically sets DEBUG=False when deployed on Render unless overridden in env
 DEBUG = "RENDER" not in os.environ and os.getenv("DEBUG", "True").lower() == "true"
 
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()]
+ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
 
 # Automatically add Render host domain if present
 if "RENDER_EXTERNAL_HOSTNAME" in os.environ:
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
+
+if not DEBUG and SECRET_KEY == "django-insecure-development-only-key":
+    raise RuntimeError("Set a unique SECRET_KEY before running with DEBUG=False")
 
 # Application definition
 
@@ -63,7 +66,8 @@ MIDDLEWARE = [
 ]
 
 # CORS Configuration - Allow Vercel frontend to interact with Django API
-CORS_ALLOW_ALL_ORIGINS = True  # Set to True for testing; can restrict to Vercel domain later
+CORS_ALLOW_ALL_ORIGINS = DEBUG and os.getenv("CORS_ALLOW_ALL_ORIGINS", "False").lower() == "true"
+CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",") if origin.strip()]
 
 ROOT_URLCONF = "core.urls"
 
