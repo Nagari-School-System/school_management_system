@@ -11,7 +11,7 @@ A Django REST backend and React/Vite/TypeScript frontend for school operations i
 
 Timetable periods and breaks are configured in Django admin under **Timetable periods**. Mark a period as a short break, long break, lunch, or other non-teaching period to keep it out of generation. Add teacher unavailable periods to block specific weekday slots. Administrators can also create lessons manually under **Timetable entries**; the same assignment, availability, and clash checks apply.
 
-For Vercel, set the project root to `frontend`; its `vercel.json` provides the React route fallback required for refreshing paths such as `/login`. For online payments, set `FRONTEND_URL` to the deployed frontend, allow that origin in `CORS_ALLOWED_ORIGINS`, and configure Paystack’s webhook URL as `https://<backend-host>/api/finance/paystack/webhook/`.
+For Vercel, set the project root to `frontend`; its `vercel.json` provides the React route fallback required for refreshing paths such as `/login` while leaving `/api/...` requests alone. Set `VITE_API_URL` in Vercel to the deployed Django API base, including `/api`. The backend allows the production Nagari Vercel origin by default; preserve it if setting `CORS_ALLOWED_ORIGINS` in the backend environment. For online payments, set `FRONTEND_URL` to the deployed frontend and configure Paystack’s webhook URL as `https://<backend-host>/api/finance/paystack/webhook/`.
 
 ## Run locally
 

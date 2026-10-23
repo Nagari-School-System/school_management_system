@@ -67,7 +67,16 @@ MIDDLEWARE = [
 
 # CORS Configuration - Allow Vercel frontend to interact with Django API
 CORS_ALLOW_ALL_ORIGINS = DEBUG and os.getenv("CORS_ALLOW_ALL_ORIGINS", "False").lower() == "true"
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",") if origin.strip()]
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+    if origin.strip()
+]
+# The production frontend uses this fixed Vercel origin. Keep it allowed even
+# when deployment-specific origins are supplied through the environment.
+NAGARI_FRONTEND_ORIGIN = "https://school-management-system-ten-ruby.vercel.app"
+if NAGARI_FRONTEND_ORIGIN not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(NAGARI_FRONTEND_ORIGIN)
 FRONTEND_URL = os.getenv("FRONTEND_URL", "").rstrip("/")
 
 ROOT_URLCONF = "core.urls"

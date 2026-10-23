@@ -2,6 +2,7 @@ import json
 from collections import defaultdict
 from datetime import date
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -17,6 +18,19 @@ from .services import (
     adjust_inventory, calculate_report_card, issue_book, process_barcode_scan,
     record_attendance, return_book,
 )
+
+
+class FrontendCorsTests(TestCase):
+    def test_production_frontend_can_preflight_api_requests(self):
+        origin = "https://school-management-system-ten-ruby.vercel.app"
+        self.assertIn(origin, settings.CORS_ALLOWED_ORIGINS)
+        response = self.client.options(
+            "/api/token/",
+            HTTP_ORIGIN=origin,
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS="content-type",
+        )
+        self.assertEqual(response.get("Access-Control-Allow-Origin"), origin)
 
 
 class PhaseOneModelTests(TestCase):

@@ -20,7 +20,7 @@ Set `VITE_API_URL` in `.env` when the API is hosted elsewhere. Sign in with real
 
 ## Vercel deployment
 
-Set the Vercel project's **Root Directory** to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. `vercel.json` rewrites app routes such as `/login` back to the Vite entry page, so directly opening or refreshing a React route no longer returns Vercel's 404 page. Set `VITE_API_URL` to the deployed Django API base (including `/api`) in the Vercel environment variables.
+Set the Vercel project's **Root Directory** to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. `vercel.json` rewrites app routes such as `/login` back to the Vite entry page without intercepting `/api/...` requests. Set `VITE_API_URL` to the deployed Django API base (including `/api`) in the Vercel environment variables. The Django backend must allow the deployed Nagari frontend origin in `CORS_ALLOWED_ORIGINS`.
 
 ## Structure
 
