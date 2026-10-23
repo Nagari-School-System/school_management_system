@@ -23,7 +23,16 @@ from django.db import transaction
 
 from ortools.sat.python import cp_model
 
-from .models import ExamCandidate, Room, SchoolClass, SubjectAssignment, TimetableEntry
+from .models import (
+    ExamCandidate,
+    Room,
+    SchoolClass,
+    SubjectAssignment,
+    TeacherUnavailablePeriod,
+    TimetableEntry,
+    TimetablePeriod,
+    Term,
+)
 
 # --------------------------------------------------------------------------
 # Timetable engine (CP-SAT)
@@ -34,27 +43,6 @@ PERIODS_PER_DAY = 8
 PERIOD_MINUTES = 40
 DAY_START = time(8, 0)
 SOLVER_TIME_LIMIT_SECONDS = 30
-
-
-def _period_times(period_index, day_start, period_minutes):
-    anchor = datetime.combine(date.today(), day_start)
-    start = anchor + timedelta(minutes=period_minutes * period_index)
-    end = start + timedelta(minutes=period_minutes)
-    return start.time(), end.time()
-
-
-def _assign_home_rooms(school_classes, rooms):
-    """Round-robin classes onto rooms so the room and class constraints line up.
-
-    Real timetables usually keep a class in one home room for most of the
-    week while teachers move between rooms; modelling it this way keeps the
-    CP-SAT problem tractable (one room variable per class instead of per
-    session) while still correctly enforcing "a room can't host two classes
-    at once" whenever there are fewer rooms than classes.
-    """
-    if not rooms:
-        raise ValidationError("At least one room must be available to build a timetable.")
-    return {school_class.pk: rooms[index % len(rooms)] for index, school_class in enumerate(school_classes)}
 
 
 @transaction.atomic
@@ -83,76 +71,136 @@ def generate_timetable(
     Returns a summary dict; persists the winning assignment as
     ``TimetableEntry`` rows.
     """
-    assignments = list(
-        (assignments if assignments is not None else SubjectAssignment.objects.filter(term=term))
-        .select_related("teacher", "subject", "school_class")
-    )
+    # Lock the term row before reading the current schedule. Manual/API writes
+    # take the same lock, serializing conflict validation and regeneration.
+    term = Term.objects.select_for_update().get(pk=term.pk)
+    assignment_query = assignments if assignments is not None else SubjectAssignment.objects.filter(term=term)
+    if hasattr(assignment_query, "select_related"):
+        assignment_query = assignment_query.select_related("teacher", "subject", "school_class")
+    assignments = list(assignment_query)
     if not assignments:
         raise ValidationError("No subject assignments were found for this term.")
 
     rooms = list(rooms if rooms is not None else Room.objects.all())
-    school_classes = sorted({a.school_class for a in assignments}, key=lambda c: c.pk)
-    home_room = _assign_home_rooms(school_classes, rooms)
+    if not rooms:
+        raise ValidationError("Add at least one classroom before generating the timetable.")
 
-    slots = [(day, period) for day in weekdays for period in range(periods_per_day)]
-    slot_index = {slot: i for i, slot in enumerate(slots)}
+    teaching_periods = list(TimetablePeriod.objects.filter(period_type="TEACHING").order_by("number"))
+    if not teaching_periods:
+        # Keep compatibility with databases that have not yet configured a
+        # school day; normal installations seed the editable default periods.
+        teaching_periods = []
+        for period_index in range(periods_per_day):
+            anchor = datetime.combine(date.today(), day_start) + timedelta(minutes=period_minutes * period_index)
+            teaching_periods.append(
+                TimetablePeriod(
+                    pk=None,
+                    number=period_index + 1,
+                    label=f"Period {period_index + 1}",
+                    start_time=anchor.time(),
+                    end_time=(anchor + timedelta(minutes=period_minutes)).time(),
+                )
+            )
 
+    weekdays = tuple(weekdays)
+    valid_weekdays = {day for day, _label in TimetableEntry.WEEKDAYS}
+    if not weekdays or any(day not in valid_weekdays for day in weekdays) or len(set(weekdays)) != len(weekdays):
+        raise ValidationError("Choose one or more valid weekdays (Monday=1 through Friday=5).")
+    if any(assignment.term_id != term.id for assignment in assignments):
+        raise ValidationError("All teacher assignments must belong to the selected term.")
+    if any(assignment.periods_per_week < 1 for assignment in assignments):
+        raise ValidationError("Every subject assignment must request at least one lesson per week.")
+
+    slots = [(day, period) for day in weekdays for period in teaching_periods]
+    if not slots:
+        raise ValidationError("Configure at least one teaching period in the school schedule.")
     model = cp_model.CpModel()
 
     # One "session" per (assignment, k-th period of the week it needs).
     session_specs = [
         (assignment, k)
         for assignment in assignments
-        for k in range(max(1, assignment.periods_per_week))
+        for k in range(assignment.periods_per_week)
     ]
-    if len(session_specs) > len(slots) * max(1, len({a.teacher_id for a in assignments})):
-        # Not a hard failure - just a fast, cheap early warning before we ask
-        # the solver to prove infeasibility the slow way.
-        pass
 
-    x = {
-        (s_idx, slot_idx): model.NewBoolVar(f"x_{s_idx}_{slot_idx}")
-        for s_idx in range(len(session_specs))
-        for slot_idx in range(len(slots))
-    }
+    x = {}
+    for session_index in range(len(session_specs)):
+        for slot_id in range(len(slots)):
+            for room_index in range(len(rooms)):
+                x[session_index, slot_id, room_index] = model.NewBoolVar(
+                    f"x_{session_index}_{slot_id}_{room_index}"
+                )
 
-    # Every session lands in exactly one slot.
+    # Every requested weekly lesson lands in one teaching period and room.
     for s_idx in range(len(session_specs)):
-        model.AddExactlyOne(x[s_idx, slot_idx] for slot_idx in range(len(slots)))
+        model.AddExactlyOne(
+            x[s_idx, slot_id, room_index]
+            for slot_id in range(len(slots))
+            for room_index in range(len(rooms))
+        )
 
-    def _at_most_one_per_slot(groups):
-        for indices in groups.values():
-            for slot_idx in range(len(slots)):
-                model.Add(sum(x[s_idx, slot_idx] for s_idx in indices) <= 1)
-
-    sessions_by_assignment, sessions_by_teacher = defaultdict(list), defaultdict(list)
-    sessions_by_class, sessions_by_room = defaultdict(list), defaultdict(list)
+    sessions_by_teacher, sessions_by_class = defaultdict(list), defaultdict(list)
     difficult_sessions_by_class = defaultdict(list)
 
     for s_idx, (assignment, _k) in enumerate(session_specs):
-        sessions_by_assignment[assignment.pk].append(s_idx)
         sessions_by_teacher[assignment.teacher_id].append(s_idx)
         sessions_by_class[assignment.school_class_id].append(s_idx)
-        sessions_by_room[home_room[assignment.school_class_id].pk].append(s_idx)
         if assignment.subject.is_difficult:
             difficult_sessions_by_class[assignment.school_class_id].append(s_idx)
 
-    # A single assignment's own sessions can't collide with each other either.
-    _at_most_one_per_slot(sessions_by_assignment)
-    # Hard constraint: teacher cannot teach two classes simultaneously.
-    _at_most_one_per_slot(sessions_by_teacher)
-    # Hard constraint: a class can only be doing one subject at a time.
-    _at_most_one_per_slot(sessions_by_class)
-    # Hard constraint: a room cannot host two classes simultaneously.
-    _at_most_one_per_slot(sessions_by_room)
+    # A class, teacher, and physical room can each occupy at most one lesson
+    # per school period. Rooms are selected per lesson, not assigned round-robin
+    # to classes, so available capacity is used without artificial conflicts.
+    for slot_id in range(len(slots)):
+        for indices in sessions_by_teacher.values():
+            model.Add(sum(x[s, slot_id, r] for s in indices for r in range(len(rooms))) <= 1)
+        for indices in sessions_by_class.values():
+            model.Add(sum(x[s, slot_id, r] for s in indices for r in range(len(rooms))) <= 1)
+        for room_index in range(len(rooms)):
+            model.Add(sum(x[s, slot_id, room_index] for s in range(len(session_specs))) <= 1)
+
+    unavailable = set(
+        TeacherUnavailablePeriod.objects.filter(weekday__in=weekdays)
+        .values_list("teacher_id", "weekday", "period_id")
+    )
+    for s_idx, (assignment, _k) in enumerate(session_specs):
+        for slot_id, (day, period) in enumerate(slots):
+            if (assignment.teacher_id, day, period.pk) in unavailable:
+                for room_index in range(len(rooms)):
+                    model.Add(x[s_idx, slot_id, room_index] == 0)
+
+    existing = [] if replace_existing else list(TimetableEntry.objects.filter(term=term))
+    for s_idx, (assignment, _k) in enumerate(session_specs):
+        for slot_id, (day, period) in enumerate(slots):
+            blocking_entries = [
+                entry for entry in existing
+                if entry.weekday == day
+                and entry.start_time < period.end_time
+                and entry.end_time > period.start_time
+                and (entry.school_class_id == assignment.school_class_id or entry.teacher_id == assignment.teacher_id)
+            ]
+            for room_index, room in enumerate(rooms):
+                if blocking_entries or any(
+                    entry.weekday == day
+                    and entry.start_time < period.end_time
+                    and entry.end_time > period.start_time
+                    and entry.room_id == room.pk
+                    for entry in existing
+                ):
+                    model.Add(x[s_idx, slot_id, room_index] == 0)
 
     # Soft constraint: spread difficult subjects across the week rather than
     # stacking them on one day. For each class/day, penalise any count above 1.
     penalties = []
     for class_id, s_indices in difficult_sessions_by_class.items():
         for day in weekdays:
-            day_slots = [slot_index[(day, p)] for p in range(periods_per_day)]
-            day_count = sum(x[s_idx, slot_idx] for s_idx in s_indices for slot_idx in day_slots)
+            day_slots = [slot_id for slot_id, (slot_day, _period) in enumerate(slots) if slot_day == day]
+            day_count = sum(
+                x[s_idx, slot_id, room_index]
+                for s_idx in s_indices
+                for slot_id in day_slots
+                for room_index in range(len(rooms))
+            )
             excess = model.NewIntVar(0, len(s_indices), f"excess_{class_id}_{day}")
             model.Add(excess >= day_count - 1)
             penalties.append(excess)
@@ -166,28 +214,32 @@ def generate_timetable(
 
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise ValidationError(
-            "No conflict-free timetable could be generated for these assignments. "
-            "Try adding more rooms or periods per day, or reducing periods_per_week."
+                "No conflict-free timetable could be generated. Review teacher availability, "
+                "weekly lesson frequencies, teaching periods, and classroom capacity."
         )
 
     entries = []
     for s_idx, (assignment, _k) in enumerate(session_specs):
-        for slot_idx, (day, period) in enumerate(slots):
-            if solver.Value(x[s_idx, slot_idx]):
-                start, end = _period_times(period, day_start, period_minutes)
-                entries.append(
-                    TimetableEntry(
-                        school_class=assignment.school_class,
-                        subject=assignment.subject,
-                        teacher=assignment.teacher,
-                        room=home_room[assignment.school_class_id],
-                        term=term,
-                        weekday=day,
-                        start_time=start,
-                        end_time=end,
+        for slot_id, (day, period) in enumerate(slots):
+            for room_index, room in enumerate(rooms):
+                if solver.Value(x[s_idx, slot_id, room_index]):
+                    entries.append(
+                        TimetableEntry(
+                            school_class=assignment.school_class,
+                            subject=assignment.subject,
+                            teacher=assignment.teacher,
+                            room=room,
+                            term=term,
+                            period=period if period.pk else None,
+                            weekday=day,
+                            start_time=period.start_time,
+                            end_time=period.end_time,
+                        )
                     )
-                )
-                break
+                    break
+            else:
+                continue
+            break
 
     if replace_existing:
         TimetableEntry.objects.filter(term=term).delete()
@@ -197,10 +249,43 @@ def generate_timetable(
         "status": solver.StatusName(status),
         "entries_created": len(entries),
         "sessions_requested": len(session_specs),
-        "rooms_used": len({room.pk for room in home_room.values()}),
+        "rooms_used": len({entry.room_id for entry in entries}),
         "difficult_subject_day_clashes": int(solver.ObjectiveValue()) if penalties else 0,
         "solve_time_seconds": round(solver.WallTime(), 3),
     }
+
+
+def suggest_available_periods(term, weekday, school_class, teacher, room=None, limit=5):
+    """Suggest configured teaching periods free for all requested resources."""
+    suggestions = []
+    for day in (weekday, *(d for d in WEEKDAYS if d != weekday)):
+        for period in TimetablePeriod.objects.filter(period_type="TEACHING").order_by("number"):
+            if TeacherUnavailablePeriod.objects.filter(teacher=teacher, weekday=day, period=period).exists():
+                continue
+            conflicts = TimetableEntry.objects.filter(
+                term=term,
+                weekday=day,
+                start_time__lt=period.end_time,
+                end_time__gt=period.start_time,
+            )
+            if conflicts.filter(school_class=school_class).exists():
+                continue
+            if conflicts.filter(teacher=teacher).exists():
+                continue
+            if room and conflicts.filter(room=room).exists():
+                continue
+            suggestions.append(
+                {
+                    "weekday": day,
+                    "period_id": period.pk,
+                    "period": period.label,
+                    "start": period.start_time.isoformat(),
+                    "end": period.end_time.isoformat(),
+                }
+            )
+            if len(suggestions) >= limit:
+                return suggestions
+    return suggestions
 
 
 # --------------------------------------------------------------------------

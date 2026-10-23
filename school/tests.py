@@ -3,13 +3,14 @@ from collections import defaultdict
 from datetime import date
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from accounts.models import User
 from .models import (
     AcademicSession, Assessment, AttendanceConfig, AttendanceRecord, Examination, ExamCandidate, ExamPaper,
-    FeeStructure, Grade, InventoryItem, Invoice, LibraryBook, Room, SchoolClass, StaffProfile, StudentProfile,
-    Subject, SubjectAssignment, Term, TimetableEntry,
+    FeeStructure, Grade, InventoryItem, Invoice, LibraryBook, Notification, Room, SchoolClass, StaffProfile, StudentProfile,
+    Subject, SubjectAssignment, TeacherUnavailablePeriod, Term, TimetableEntry, TimetablePeriod,
 )
 from .scheduling import allocate_exam_seating, generate_timetable
 from .services import (
@@ -126,6 +127,7 @@ class TimetableEngineTests(TestCase):
         self.maths_teacher = _make_teacher("tt-maths", "TT-STAFF-1")
         self.physics_teacher = _make_teacher("tt-physics", "TT-STAFF-2")
         self.art_teacher = _make_teacher("tt-art", "TT-STAFF-3")
+        self.periods = list(TimetablePeriod.objects.order_by("number"))
 
     def _assignments_for_all_classes(self, periods_per_week=2):
         assignments = []
@@ -193,6 +195,139 @@ class TimetableEngineTests(TestCase):
         self.assertEqual(summary["difficult_subject_day_clashes"], 0)
         days = set(TimetableEntry.objects.filter(term=self.term).values_list("weekday", flat=True))
         self.assertEqual(len(days), 2)
+
+    def test_generation_skips_configured_breaks_and_preserves_lesson_frequency(self):
+        assignments = self._assignments_for_all_classes(periods_per_week=2)
+        lunch = self.periods[3]
+        lunch.period_type = "LUNCH"
+        lunch.save()
+
+        summary = generate_timetable(self.term, rooms=self.rooms)
+
+        self.assertEqual(summary["entries_created"], len(assignments) * 2)
+        self.assertFalse(TimetableEntry.objects.filter(term=self.term, period=lunch).exists())
+        for assignment in assignments:
+            self.assertEqual(
+                TimetableEntry.objects.filter(
+                    term=self.term, school_class=assignment.school_class, subject=assignment.subject,
+                ).count(),
+                2,
+            )
+
+    def test_manual_entry_rejects_break_period(self):
+        assignment = SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=self.classes[0],
+            term=self.term, periods_per_week=1,
+        )
+        break_period = self.periods[2]
+        break_period.period_type = "SHORT_BREAK"
+        break_period.save()
+        entry = TimetableEntry(
+            school_class=assignment.school_class, subject=assignment.subject, teacher=assignment.teacher,
+            room=self.rooms[0], term=self.term, period=break_period, weekday=1,
+            start_time=break_period.start_time, end_time=break_period.end_time,
+        )
+        with self.assertRaisesMessage(ValidationError, "is a break"):
+            entry.full_clean()
+
+    def test_generation_respects_teacher_unavailability(self):
+        assignment = SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=self.classes[0],
+            term=self.term, periods_per_week=3,
+        )
+        unavailable_period = self.periods[0]
+        TeacherUnavailablePeriod.objects.create(
+            teacher=self.maths_teacher, period=unavailable_period, weekday=1,
+        )
+
+        generate_timetable(self.term, assignments=[assignment], rooms=[self.rooms[0]])
+
+        self.assertFalse(
+            TimetableEntry.objects.filter(
+                term=self.term, teacher=self.maths_teacher, weekday=1, period=unavailable_period,
+            ).exists()
+        )
+
+    def test_manual_entry_validation_rejects_class_teacher_and_room_overlaps(self):
+        class_a, class_b = self.classes[:2]
+        period = self.periods[0]
+        SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=class_a,
+            term=self.term, periods_per_week=1,
+        )
+        SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=class_b,
+            term=self.term, periods_per_week=1,
+        )
+        first = TimetableEntry.objects.create(
+            school_class=class_a, subject=self.maths, teacher=self.maths_teacher, room=self.rooms[0],
+            term=self.term, period=period, weekday=1, start_time=period.start_time, end_time=period.end_time,
+        )
+
+        teacher_conflict = TimetableEntry(
+            school_class=class_b, subject=self.maths, teacher=self.maths_teacher, room=self.rooms[1],
+            term=self.term, period=period, weekday=1, start_time=period.start_time, end_time=period.end_time,
+        )
+        with self.assertRaises(ValidationError):
+            teacher_conflict.full_clean()
+
+        room_conflict = TimetableEntry(
+            school_class=class_b, subject=self.maths, teacher=self.art_teacher, room=self.rooms[0],
+            term=self.term, period=period, weekday=1, start_time=period.start_time, end_time=period.end_time,
+        )
+        SubjectAssignment.objects.create(
+            teacher=self.art_teacher, subject=self.maths, school_class=class_b,
+            term=self.term, periods_per_week=1,
+        )
+        with self.assertRaises(ValidationError):
+            room_conflict.full_clean()
+
+        class_conflict = TimetableEntry(
+            school_class=class_a, subject=self.physics, teacher=self.physics_teacher, room=self.rooms[1],
+            term=self.term, period=period, weekday=1, start_time=period.start_time, end_time=period.end_time,
+        )
+        SubjectAssignment.objects.create(
+            teacher=self.physics_teacher, subject=self.physics, school_class=class_a,
+            term=self.term, periods_per_week=1,
+        )
+        with self.assertRaises(ValidationError):
+            class_conflict.full_clean()
+        self.assertTrue(TimetableEntry.objects.filter(pk=first.pk).exists())
+
+    def test_database_unique_constraints_protect_concurrent_slot_writes(self):
+        assignment = SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=self.classes[0],
+            term=self.term, periods_per_week=1,
+        )
+        period = self.periods[0]
+        entry = TimetableEntry(
+            school_class=assignment.school_class, subject=assignment.subject, teacher=assignment.teacher,
+            room=self.rooms[0], term=self.term, period=period, weekday=1,
+            start_time=period.start_time, end_time=period.end_time,
+        )
+        TimetableEntry.objects.create(**{
+            field: getattr(entry, field)
+            for field in ("school_class", "subject", "teacher", "room", "term", "period", "weekday", "start_time", "end_time")
+        })
+        with transaction.atomic():
+            with self.assertRaises(IntegrityError):
+                TimetableEntry.objects.bulk_create([entry])
+
+    def test_assignment_changes_notify_administrators_when_a_timetable_exists(self):
+        principal = User.objects.create_user(username="tt-principal", password="pass12345", role="PRINCIPAL")
+        assignment = SubjectAssignment.objects.create(
+            teacher=self.maths_teacher, subject=self.maths, school_class=self.classes[0],
+            term=self.term, periods_per_week=1,
+        )
+        generate_timetable(self.term, assignments=[assignment], rooms=[self.rooms[0]])
+        replacement_teacher = _make_teacher("tt-maths-new", "TT-STAFF-4")
+
+        assignment.teacher = replacement_teacher
+        assignment.save()
+
+        notice = Notification.objects.get(recipient=principal, title="Timetable review needed")
+        self.assertIn("teacher subject assignment changed", notice.body)
+        self.assertIn("regenerate", notice.body)
 
 
 class ExamSeatingEngineTests(TestCase):
@@ -338,6 +473,45 @@ class SchedulingAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["entries_created"], 2)
+
+    def test_manual_timetable_api_reports_conflict_and_available_periods(self):
+        period = TimetablePeriod.objects.filter(period_type="TEACHING").order_by("number").first()
+        TimetableEntry.objects.create(
+            school_class=self.school_class, subject=self.subject, teacher=self.teacher, room=self.room,
+            term=self.term, period=period, weekday=1,
+            start_time=period.start_time, end_time=period.end_time,
+        )
+
+        response = self.client.post(
+            "/api/timetable/entries/",
+            {
+                "term_id": self.term.id,
+                "class_id": self.school_class.id,
+                "subject_id": self.subject.id,
+                "teacher_id": self.teacher.id,
+                "room_id": self.room.id,
+                "period_id": period.id,
+                "weekday": 1,
+            },
+            content_type="application/json", **self._auth_header("sched-admin"),
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("overlaps", response.json()["error"])
+        self.assertTrue(response.json()["suggested_periods"])
+
+    def test_timetable_read_includes_configured_break_rows(self):
+        lunch = TimetablePeriod.objects.get(number=4)
+        lunch.period_type = "LUNCH"
+        lunch.save()
+
+        response = self.client.get(
+            f"/api/timetable/{self.term.id}/?class={self.school_class.id}",
+            **self._auth_header("sched-teacher"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["periods"][3]["type"], "LUNCH")
 
     def test_generate_seating_and_read_back_the_plan(self):
         response = self.client.post(

@@ -129,41 +129,18 @@ def _overlaps(start, end, other_start, other_end):
 
 
 def generate_timetable(assignments, term, start_time, lesson_minutes=40, weekdays=(1, 2, 3, 4, 5), periods_per_day=8):
-    """Greedy timetable generator; raises if the requested slots cannot be assigned."""
-    entries = []
-    existing = list(TimetableEntry.objects.filter(term=term))
-    for index, assignment in enumerate(assignments):
-        placed = False
-        for day in weekdays:
-            for period in range(periods_per_day):
-                start = (datetime.combine(date.today(), start_time) + timedelta(minutes=lesson_minutes * period)).time()
-                end = (datetime.combine(date.today(), start) + timedelta(minutes=lesson_minutes)).time()
-                conflicts = existing + entries
-                if any(
-                    item.weekday == day
-                    and _overlaps(start, end, item.start_time, item.end_time)
-                    and (item.teacher_id == assignment.teacher_id or item.school_class_id == assignment.school_class_id)
-                    for item in conflicts
-                ):
-                    continue
-                entries.append(
-                    TimetableEntry(
-                        school_class=assignment.school_class,
-                        subject=assignment.subject,
-                        teacher=assignment.teacher,
-                        term=term,
-                        weekday=day,
-                        start_time=start,
-                        end_time=end,
-                    )
-                )
-                placed = True
-                break
-            if placed:
-                break
-        if not placed:
-            raise ValidationError(f"No timetable slot available for assignment {assignment.pk}.")
-    return TimetableEntry.objects.bulk_create(entries)
+    """Compatibility wrapper around the validated CP-SAT timetable engine."""
+    from .scheduling import generate_timetable as generate
+
+    summary = generate(
+        term,
+        assignments=assignments,
+        weekdays=weekdays,
+        periods_per_day=periods_per_day,
+        period_minutes=lesson_minutes,
+        day_start=start_time,
+    )
+    return list(TimetableEntry.objects.filter(term=term))[: summary["entries_created"]]
 
 
 @transaction.atomic

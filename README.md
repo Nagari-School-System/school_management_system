@@ -1,4 +1,4 @@
-# School Management Portal
+# Nagari School Management System
 
 A Django REST backend and React/Vite/TypeScript frontend for school operations including attendance, academics, scheduling, examinations, finance, HR, library and transport.
 
@@ -7,6 +7,9 @@ A Django REST backend and React/Vite/TypeScript frontend for school operations i
 - JWT authentication and role-based access controls
 - Student/parent data scoping and scheduling permissions
 - Separate backend and frontend with database readiness endpoint
+- Configurable teaching periods, breaks, teacher availability, and clash-safe timetable generation
+
+Timetable periods and breaks are configured in Django admin under **Timetable periods**. Mark a period as a short break, long break, lunch, or other non-teaching period to keep it out of generation. Add teacher unavailable periods to block specific weekday slots. Administrators can also create lessons manually under **Timetable entries**; the same assignment, availability, and clash checks apply.
 
 ## Run locally
 

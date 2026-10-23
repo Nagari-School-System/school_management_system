@@ -81,7 +81,7 @@ def _row_html(subject):
     )
 
 
-def generate_report_card_pdf(score_data: dict, school_name: str = "Northstar School") -> BytesIO:
+def generate_report_card_pdf(score_data: dict, school_name: str = "Nagari School") -> BytesIO:
     """Render a student's score dictionary into a PDF report card and return an in-memory buffer.
 
     Expected shape of ``score_data`` (extra keys are ignored, missing optional
@@ -134,7 +134,7 @@ def generate_report_card_pdf(score_data: dict, school_name: str = "Northstar Sch
     return buffer
 
 
-def build_score_dict(student, term, school_name: str = "Northstar School") -> dict:
+def build_score_dict(student, term, school_name: str = "Nagari School") -> dict:
     """Optional helper: assemble the ``score_data`` dict above straight from your
     existing Grade/Assessment/AttendanceRecord models for one student + term.
 

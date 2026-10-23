@@ -1,6 +1,6 @@
 import json
 import hmac
-from datetime import date, time
+from datetime import date
 
 from django.conf import settings
 from django.db.models import Q
@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 
 from accounts.authentication import get_jwt_user, jwt_login_required, jwt_role_required
 from .models import (
@@ -17,13 +18,17 @@ from .models import (
     ExamCandidate,
     ExamPaper,
     Invoice,
+    Notification,
     Room,
     SchoolClass,
+    StaffProfile,
+    Subject,
     StudentProfile,
     Term,
     TimetableEntry,
+    TimetablePeriod,
 )
-from .scheduling import allocate_exam_seating, generate_timetable
+from .scheduling import allocate_exam_seating, generate_timetable, suggest_available_periods
 from .services import process_barcode_scan, record_attendance
 
 STAFF_ROLES = ("SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR")
@@ -157,6 +162,17 @@ def timetable_api(request, term_id):
     return JsonResponse(
         {
             "term": term_id,
+            "periods": [
+                {
+                    "id": period.id,
+                    "number": period.number,
+                    "label": period.label,
+                    "type": period.period_type,
+                    "start": period.start_time.isoformat(),
+                    "end": period.end_time.isoformat(),
+                }
+                for period in TimetablePeriod.objects.order_by("number")
+            ],
             "results": [
                 {
                     "id": entry.id,
@@ -272,6 +288,38 @@ def announcements_api(request):
     )
 
 
+@require_http_methods(["GET"])
+@jwt_login_required
+def notifications_api(request):
+    notifications = Notification.objects.filter(recipient=request.user).order_by("-created_at")[:25]
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "id": item.id,
+                    "title": item.title,
+                    "body": item.body,
+                    "created_at": item.created_at.isoformat(),
+                    "read": item.read_at is not None,
+                }
+                for item in notifications
+            ]
+        }
+    )
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@jwt_login_required
+def mark_notification_read_api(request, notification_id):
+    updated = Notification.objects.filter(recipient=request.user, pk=notification_id, read_at__isnull=True).update(
+        read_at=timezone.now()
+    )
+    if not updated and not Notification.objects.filter(recipient=request.user, pk=notification_id).exists():
+        return JsonResponse({"error": "Notification not found."}, status=404)
+    return JsonResponse({"status": "read"})
+
+
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_role_required(*SCHEDULING_ROLES)
@@ -282,29 +330,38 @@ def generate_timetable_api(request):
       "term_id": 1,
       "room_ids": [1, 2, 3],           # optional, defaults to every Room
       "weekdays": [1, 2, 3, 4, 5],      # optional, 1=Monday .. 5=Friday
-      "periods_per_day": 8,            # optional
-      "period_minutes": 40,            # optional
-      "day_start": "08:00",            # optional, "HH:MM"
       "replace_existing": true         # optional
     }
+
+    Teaching periods and breaks are configured by administrators in Django
+    admin under Timetable periods. This endpoint cannot override school hours.
     """
     try:
         payload = json.loads(request.body or "{}")
+        if not isinstance(payload, dict):
+            return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+        if any(key in payload for key in ("periods_per_day", "period_minutes", "day_start")):
+            return JsonResponse(
+                {"error": "Configure teaching and break periods in the school schedule before generating."},
+                status=400,
+            )
         term = Term.objects.get(pk=payload["term_id"])
         kwargs = {}
         if payload.get("room_ids"):
-            kwargs["rooms"] = list(Room.objects.filter(pk__in=payload["room_ids"]))
+            room_ids = payload["room_ids"]
+            if not isinstance(room_ids, list):
+                return JsonResponse({"error": "room_ids must be a list."}, status=400)
+            kwargs["rooms"] = list(Room.objects.filter(pk__in=room_ids))
+            if len(kwargs["rooms"]) != len(set(room_ids)):
+                return JsonResponse({"error": "One or more selected classrooms do not exist."}, status=400)
         if payload.get("weekdays"):
+            if not isinstance(payload["weekdays"], list):
+                return JsonResponse({"error": "weekdays must be a list of weekday numbers."}, status=400)
             kwargs["weekdays"] = tuple(payload["weekdays"])
-        if payload.get("periods_per_day"):
-            kwargs["periods_per_day"] = int(payload["periods_per_day"])
-        if payload.get("period_minutes"):
-            kwargs["period_minutes"] = int(payload["period_minutes"])
-        if payload.get("day_start"):
-            hour, minute = (int(part) for part in payload["day_start"].split(":")[:2])
-            kwargs["day_start"] = time(hour, minute)
         if "replace_existing" in payload:
-            kwargs["replace_existing"] = bool(payload["replace_existing"])
+            if not isinstance(payload["replace_existing"], bool):
+                return JsonResponse({"error": "replace_existing must be true or false."}, status=400)
+            kwargs["replace_existing"] = payload["replace_existing"]
 
         summary = generate_timetable(term, **kwargs)
         return JsonResponse(summary, status=201)
@@ -316,6 +373,77 @@ def generate_timetable_api(request):
         return JsonResponse({"error": str(error)}, status=422)
     except (ValueError, TypeError) as error:
         return JsonResponse({"error": str(error)}, status=400)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@jwt_role_required(*SCHEDULING_ROLES)
+def manual_timetable_entry_api(request):
+    """Create a lesson only after checking assignments, availability, and clashes."""
+    try:
+        payload = json.loads(request.body or "{}")
+        if not isinstance(payload, dict):
+            return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+        required = ("term_id", "class_id", "subject_id", "teacher_id", "period_id", "weekday")
+        if any(key not in payload for key in required):
+            return JsonResponse({"error": "term_id, class_id, subject_id, teacher_id, period_id, and weekday are required."}, status=400)
+        term = Term.objects.get(pk=payload["term_id"])
+        school_class = SchoolClass.objects.get(pk=payload["class_id"])
+        subject = Subject.objects.get(pk=payload["subject_id"])
+        teacher = StaffProfile.objects.get(pk=payload["teacher_id"])
+        period = TimetablePeriod.objects.get(pk=payload["period_id"])
+        room = Room.objects.filter(pk=payload.get("room_id")).first() if payload.get("room_id") else None
+        if payload.get("room_id") and room is None:
+            return JsonResponse({"error": "Unknown classroom."}, status=404)
+        weekday = int(payload["weekday"])
+        entry = TimetableEntry(
+            term=term,
+            school_class=school_class,
+            subject=subject,
+            teacher=teacher,
+            room=room,
+            period=period,
+            weekday=weekday,
+            start_time=period.start_time,
+            end_time=period.end_time,
+        )
+        entry.save()
+    except (Term.DoesNotExist, SchoolClass.DoesNotExist, Subject.DoesNotExist, StaffProfile.DoesNotExist, TimetablePeriod.DoesNotExist):
+        return JsonResponse({"error": "One or more selected scheduling records do not exist."}, status=404)
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid timetable entry data."}, status=400)
+    except ValidationError as error:
+        messages = [message for values in getattr(error, "message_dict", {}).values() for message in values]
+        if not messages:
+            messages = error.messages
+        suggestions = suggest_available_periods(term, weekday, school_class, teacher, room)
+        return JsonResponse(
+            {"error": " ".join(messages), "suggested_periods": suggestions},
+            status=409,
+        )
+    except IntegrityError:
+        suggestions = suggest_available_periods(term, weekday, school_class, teacher, room)
+        return JsonResponse(
+            {
+                "error": "A concurrent schedule change occupied this period. Choose an available alternative.",
+                "suggested_periods": suggestions,
+            },
+            status=409,
+        )
+    return JsonResponse(
+        {
+            "id": entry.id,
+            "weekday": entry.weekday,
+            "start": entry.start_time.isoformat(),
+            "end": entry.end_time.isoformat(),
+            "period": entry.period.label,
+            "subject": entry.subject.name,
+            "class": str(entry.school_class),
+            "teacher": entry.teacher.user.get_full_name() or entry.teacher.user.username,
+            "room": entry.room.name if entry.room_id else None,
+        },
+        status=201,
+    )
 
 
 @csrf_exempt

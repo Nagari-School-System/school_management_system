@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AxiosError } from "axios";
 import { CalendarRange, RefreshCcw, Sparkles } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
-import type { ApiError, GenerateTimetableResult, Role, TimetableEntry } from "../../types";
+import type { ApiError, GenerateTimetableResult, Role, TimetableEntry, TimetablePeriod } from "../../types";
 
 interface TermOption { id: number; name: string; session: string }
 interface ClassOption { id: number; name: string }
@@ -20,6 +20,7 @@ export function TimetableView() {
   const [termId, setTermId] = useState<number | null>(null);
   const [classId, setClassId] = useState<number | "">("");
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
+  const [periods, setPeriods] = useState<TimetablePeriod[]>([]);
   const [summary, setSummary] = useState<GenerateTimetableResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,8 +41,8 @@ export function TimetableView() {
     setLoading(true);
     setError("");
     const query = currentClassId ? `?class=${currentClassId}` : "";
-    return api.get<{ results: TimetableEntry[] }>(`/timetable/${currentTermId}/${query}`)
-      .then((res) => setEntries(res.data.results))
+    return api.get<{ results: TimetableEntry[]; periods: TimetablePeriod[] }>(`/timetable/${currentTermId}/${query}`)
+      .then((res) => { setEntries(res.data.results); setPeriods(res.data.periods); })
       .catch(() => setError("Could not load the timetable for this term."))
       .finally(() => setLoading(false));
   };
@@ -50,8 +51,6 @@ export function TimetableView() {
     if (!termId) return;
     loadTimetable(termId, classId);
   }, [termId, classId]);
-
-  const periods = useMemo(() => Array.from(new Set(entries.map((e) => e.start))).sort(), [entries]);
 
   const generate = async () => {
     if (!termId) return;
@@ -87,8 +86,10 @@ export function TimetableView() {
       <div className="empty-state"><CalendarRange size={28} /><strong>No timetable yet for this term.</strong><span>{canGenerate ? "Use \u201CGenerate timetable\u201D to build one from the assigned subjects." : "Ask an administrator to generate one."}</span></div>
     ) : (
       <div className="timetable-scroll"><table className="timetable-table"><thead><tr><th>Period</th>{Object.values(DAY_LABELS).map((d) => <th key={d}>{d}</th>)}</tr></thead><tbody>
-        {periods.map((start) => <tr key={start}><td className="timetable-period">{start.slice(0, 5)}</td>{Object.keys(DAY_LABELS).map((day) => {
-          const entry = cellFor(Number(day), start);
+        {periods.map((period) => period.type !== "TEACHING" ? (
+          <tr key={period.id} className="timetable-break-row"><th colSpan={6}>{period.label} · {period.start.slice(0, 5)}–{period.end.slice(0, 5)}</th></tr>
+        ) : <tr key={period.id}><td className="timetable-period">{period.label}<small>{period.start.slice(0, 5)}–{period.end.slice(0, 5)}</small></td>{Object.keys(DAY_LABELS).map((day) => {
+          const entry = cellFor(Number(day), period.start);
           return <td key={day}>{entry ? <div className="timetable-cell"><strong>{entry.subject}</strong><small>{entry.teacher}</small>{entry.room && <span className="timetable-room">{entry.room}</span>}</div> : <span className="timetable-empty">—</span>}</td>;
         })}</tr>)}
       </tbody></table></div>

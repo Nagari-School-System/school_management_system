@@ -62,6 +62,15 @@ export interface TimetableEntry {
   room: string | null;
 }
 
+export interface TimetablePeriod {
+  id: number;
+  number: number;
+  label: string;
+  type: "TEACHING" | "SHORT_BREAK" | "LONG_BREAK" | "LUNCH" | "OTHER";
+  start: string;
+  end: string;
+}
+
 export interface Announcement {
   id: number;
   title: string;

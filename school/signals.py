@@ -2,15 +2,18 @@ import logging
 import os
 
 from django.db import transaction
+from django.contrib.auth import get_user_model
 
 
-from django.db.models.signals import post_delete, post_save
+from django.db.models import Q
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 from .models import (
     Announcement, Assessment, AttendanceRecord, DisciplinaryIncident, Enrollment, Grade,
-    Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Payment, ReportCard,
-    StockTransaction, TimetableEntry,
+    Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Notification, Payment, ReportCard,
+    SchoolClass, StockTransaction, Subject, SubjectAssignment, TeacherUnavailablePeriod,
+    TimetableEntry, TimetablePeriod,
 )
 
 AUDITED_MODELS = (
@@ -139,3 +142,152 @@ def notify_guardians_on_absence(sender, instance, created, **kwargs):
     # gets rolled back never triggers a real text/email. The idempotency
     # check itself lives in _dispatch_absence_alert (see there for why).
     transaction.on_commit(lambda: _dispatch_absence_alert(instance.pk))
+
+
+# --------------------------------------------------------------------------
+# Timetable impact notifications
+# --------------------------------------------------------------------------
+
+def _notify_schedule_review(term_ids, reason):
+    term_ids = {term_id for term_id in term_ids if term_id}
+    if not term_ids:
+        return
+    affected = TimetableEntry.objects.filter(term_id__in=term_ids).count()
+    if not affected:
+        return
+    User = get_user_model()
+    recipients = User.objects.filter(is_active=True, role__in=("SUPER_ADMIN", "PRINCIPAL"))
+    Notification.objects.bulk_create(
+        [
+            Notification(
+                recipient=user,
+                title="Timetable review needed",
+                body=f"{reason} This change may affect {affected} timetable lesson(s). Review or regenerate the affected timetable.",
+                channel="IN_APP",
+            )
+            for user in recipients
+        ]
+    )
+
+
+def _assignment_state(assignment):
+    return {
+        "term_id": assignment.term_id,
+        "teacher_id": assignment.teacher_id,
+        "subject_id": assignment.subject_id,
+        "school_class_id": assignment.school_class_id,
+    }
+
+
+@receiver(pre_save, sender=SubjectAssignment)
+def remember_old_assignment(sender, instance, **kwargs):
+    instance._old_timetable_state = None
+    if instance.pk:
+        old = sender.objects.filter(pk=instance.pk).first()
+        if old:
+            instance._old_timetable_state = _assignment_state(old)
+
+
+@receiver(pre_delete, sender=SubjectAssignment)
+def remember_deleted_assignment(sender, instance, **kwargs):
+    instance._old_timetable_state = _assignment_state(instance)
+
+
+@receiver(post_save, sender=SubjectAssignment)
+@receiver(post_delete, sender=SubjectAssignment)
+def notify_assignment_change(sender, instance, **kwargs):
+    old = getattr(instance, "_old_timetable_state", None) or {}
+    state = _assignment_state(instance)
+    term_ids = {old.get("term_id"), state["term_id"]}
+    relevant = Q()
+    for values in (old, state):
+        if values:
+            relevant |= Q(
+                term_id=values["term_id"],
+                teacher_id=values["teacher_id"],
+                subject_id=values["subject_id"],
+                school_class_id=values["school_class_id"],
+            )
+    count = TimetableEntry.objects.filter(relevant).count() if relevant else 0
+    if count:
+        _notify_schedule_review(term_ids, "A teacher subject assignment changed.")
+
+
+def _notify_resource_change(filter_kwargs, reason):
+    entries = TimetableEntry.objects.filter(**filter_kwargs)
+    term_ids = set(entries.values_list("term_id", flat=True).distinct())
+    if term_ids:
+        _notify_schedule_review(term_ids, reason)
+
+
+@receiver(post_save, sender=Subject)
+def notify_subject_change(sender, instance, created, **kwargs):
+    if not created:
+        _notify_resource_change({"subject_id": instance.pk}, "A subject definition changed.")
+
+
+@receiver(post_save, sender=SchoolClass)
+def notify_class_change(sender, instance, created, **kwargs):
+    if not created:
+        _notify_resource_change({"school_class_id": instance.pk}, "A class structure changed.")
+
+
+@receiver(pre_save, sender=TimetablePeriod)
+def remember_old_timetable_period(sender, instance, **kwargs):
+    instance._old_timetable_period_state = None
+    if instance.pk:
+        instance._old_timetable_period_state = sender.objects.filter(pk=instance.pk).values(
+            "number", "label", "start_time", "end_time", "period_type"
+        ).first()
+
+
+@receiver(post_save, sender=TimetablePeriod)
+def notify_school_schedule_change(sender, instance, created, **kwargs):
+    new_state = {
+        "number": instance.number,
+        "label": instance.label,
+        "start_time": instance.start_time,
+        "end_time": instance.end_time,
+        "period_type": instance.period_type,
+    }
+    if not created and getattr(instance, "_old_timetable_period_state", None) == new_state:
+        return
+    terms = TimetableEntry.objects.order_by().values_list("term_id", flat=True).distinct()
+    _notify_schedule_review(terms, "A school day period or break changed.")
+
+
+@receiver(post_delete, sender=TimetablePeriod)
+def notify_school_schedule_delete(sender, instance, **kwargs):
+    terms = TimetableEntry.objects.order_by().values_list("term_id", flat=True).distinct()
+    _notify_schedule_review(terms, "A school day period or break was removed.")
+
+
+@receiver(pre_save, sender=TeacherUnavailablePeriod)
+def remember_old_teacher_availability(sender, instance, **kwargs):
+    instance._old_teacher_availability = None
+    if instance.pk:
+        old = sender.objects.filter(pk=instance.pk).first()
+        if old:
+            instance._old_teacher_availability = (old.teacher_id, old.period_id, old.weekday)
+
+
+@receiver(pre_delete, sender=TeacherUnavailablePeriod)
+def remember_deleted_teacher_availability(sender, instance, **kwargs):
+    instance._old_teacher_availability = (instance.teacher_id, instance.period_id, instance.weekday)
+
+
+@receiver(post_save, sender=TeacherUnavailablePeriod)
+@receiver(post_delete, sender=TeacherUnavailablePeriod)
+def notify_teacher_availability_change(sender, instance, **kwargs):
+    current = (instance.teacher_id, instance.period_id, instance.weekday)
+    candidates = {current}
+    old = getattr(instance, "_old_teacher_availability", None)
+    if old:
+        candidates.add(old)
+    affected = Q()
+    for teacher_id, period_id, weekday in candidates:
+        affected |= Q(teacher_id=teacher_id, period_id=period_id, weekday=weekday)
+    entries = TimetableEntry.objects.filter(affected)
+    term_ids = set(entries.values_list("term_id", flat=True).distinct())
+    if term_ids:
+        _notify_schedule_review(term_ids, "A teacher's period availability changed.")

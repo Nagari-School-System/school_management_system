@@ -1,5 +1,7 @@
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.db.models import F, Q
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 
@@ -49,6 +51,16 @@ class SchoolClass(models.Model):
             models.UniqueConstraint(fields=["name", "arm"], name="unique_class_arm"),
         ]
 
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.pk:
+                list(
+                    Term.objects.select_for_update()
+                    .filter(subject_assignments__school_class_id=self.pk)
+                    .order_by("pk")
+                )
+            return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.name} {self.arm}"
 
@@ -65,6 +77,16 @@ class Subject(models.Model):
 
     class Meta:
         ordering = ["code"]
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.pk:
+                list(
+                    Term.objects.select_for_update()
+                    .filter(subject_assignments__subject_id=self.pk)
+                    .order_by("pk")
+                )
+            return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} - {self.name}"
@@ -193,6 +215,21 @@ class SubjectAssignment(TimestampedModel):
             )
         ]
 
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            previous = type(self).objects.filter(pk=self.pk).values("term_id").first() if self.pk else None
+            term_ids = {self.term_id}
+            if previous:
+                term_ids.add(previous["term_id"])
+            list(Term.objects.select_for_update().filter(pk__in=term_ids).order_by("pk"))
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            list(Term.objects.select_for_update().filter(pk=self.term_id))
+            return super().delete(*args, **kwargs)
+
 
 class Assessment(TimestampedModel):
     assessment_type = models.CharField(max_length=50, default="Continuous Assessment")
@@ -271,6 +308,86 @@ class Room(models.Model):
         return rows, columns
 
 
+class TimetablePeriod(models.Model):
+    PERIOD_TYPES = [
+        ("TEACHING", "Teaching period"),
+        ("SHORT_BREAK", "Short break"),
+        ("LONG_BREAK", "Long break"),
+        ("LUNCH", "Lunch break"),
+        ("OTHER", "Other non-teaching period"),
+    ]
+    number = models.PositiveSmallIntegerField(unique=True)
+    label = models.CharField(max_length=80)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    period_type = models.CharField(max_length=12, choices=PERIOD_TYPES, default="TEACHING")
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.CheckConstraint(condition=Q(start_time__lt=F("end_time")), name="timetable_period_valid_time"),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.start_time and self.end_time and self.start_time >= self.end_time:
+            errors["end_time"] = "The period end must be later than its start."
+        if self.start_time and self.end_time:
+            overlaps = TimetablePeriod.objects.filter(
+                start_time__lt=self.end_time,
+                end_time__gt=self.start_time,
+            )
+            if self.pk:
+                overlaps = overlaps.exclude(pk=self.pk)
+            if overlaps.exists():
+                errors["start_time"] = "School periods cannot overlap. Adjust the school day schedule."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            list(Term.objects.select_for_update().order_by("pk"))
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            list(Term.objects.select_for_update().order_by("pk"))
+            return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.number}. {self.label} ({self.start_time:%H:%M}–{self.end_time:%H:%M})"
+
+
+class TeacherUnavailablePeriod(models.Model):
+    teacher = models.ForeignKey(StaffProfile, on_delete=models.CASCADE, related_name="unavailable_periods")
+    period = models.ForeignKey(TimetablePeriod, on_delete=models.CASCADE, related_name="teacher_unavailability")
+    weekday = models.PositiveSmallIntegerField(choices=[(i, day) for i, day in enumerate(("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"), 1)])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["teacher", "period", "weekday"], name="unique_teacher_unavailable_period"),
+        ]
+
+    def clean(self):
+        super().clean()
+        period_type = TimetablePeriod.objects.filter(pk=self.period_id).values_list("period_type", flat=True).first()
+        if self.period_id and period_type and period_type != "TEACHING":
+            raise ValidationError({"period": "Teacher unavailability can only be set for teaching periods."})
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            list(Term.objects.select_for_update().order_by("pk"))
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            list(Term.objects.select_for_update().order_by("pk"))
+            return super().delete(*args, **kwargs)
+
+
 class TimetableEntry(TimestampedModel):
     WEEKDAYS = [(i, day) for i, day in enumerate(("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"), 1)]
     school_class = models.ForeignKey(SchoolClass, on_delete=models.CASCADE, related_name="timetable_entries")
@@ -278,12 +395,88 @@ class TimetableEntry(TimestampedModel):
     teacher = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="timetable_entries")
     room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="timetable_entries", null=True, blank=True)
     term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="timetable_entries")
+    period = models.ForeignKey(
+        TimetablePeriod, on_delete=models.PROTECT, related_name="timetable_entries", null=True, blank=True
+    )
     weekday = models.PositiveSmallIntegerField(choices=WEEKDAYS)
     start_time = models.TimeField()
     end_time = models.TimeField()
 
     class Meta:
         ordering = ["weekday", "start_time"]
+        constraints = [
+            models.CheckConstraint(condition=Q(start_time__lt=F("end_time")), name="timetable_entry_valid_time"),
+            models.UniqueConstraint(
+                fields=["term", "weekday", "period", "school_class"],
+                condition=Q(period__isnull=False),
+                name="unique_class_timetable_period",
+            ),
+            models.UniqueConstraint(
+                fields=["term", "weekday", "period", "teacher"],
+                condition=Q(period__isnull=False),
+                name="unique_teacher_timetable_period",
+            ),
+            models.UniqueConstraint(
+                fields=["term", "weekday", "period", "room"],
+                condition=Q(period__isnull=False, room__isnull=False),
+                name="unique_room_timetable_period",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.start_time and self.end_time and self.start_time >= self.end_time:
+            errors["end_time"] = "A lesson must end after it starts."
+        if self.period_id:
+            period = TimetablePeriod.objects.filter(pk=self.period_id).first()
+            if period is None:
+                errors["period"] = "Select a valid school period."
+            elif period.period_type != "TEACHING":
+                errors["period"] = f"{period.label} is a break, so lessons cannot be scheduled there."
+            elif self.start_time != period.start_time or self.end_time != period.end_time:
+                errors["period"] = "Lesson times must match the selected school period."
+        if self.teacher_id and self.subject_id and self.school_class_id and self.term_id:
+            from .models import SubjectAssignment
+
+            if not SubjectAssignment.objects.filter(
+                teacher_id=self.teacher_id,
+                subject_id=self.subject_id,
+                school_class_id=self.school_class_id,
+                term_id=self.term_id,
+            ).exists():
+                errors["teacher"] = "This teacher is not assigned to the subject and class for this term."
+        if self.period_id and self.teacher_id and TeacherUnavailablePeriod.objects.filter(
+            teacher_id=self.teacher_id, weekday=self.weekday, period_id=self.period_id
+        ).exists():
+            errors["period"] = "This teacher is unavailable during the selected period."
+
+        if all((self.term_id, self.weekday, self.start_time, self.end_time)):
+            conflicts = TimetableEntry.objects.filter(
+                term_id=self.term_id,
+                weekday=self.weekday,
+                start_time__lt=self.end_time,
+                end_time__gt=self.start_time,
+            ).exclude(pk=self.pk)
+            resources = []
+            if self.school_class_id and conflicts.filter(school_class_id=self.school_class_id).exists():
+                resources.append("This class already has a lesson that overlaps this time.")
+            if self.teacher_id and conflicts.filter(teacher_id=self.teacher_id).exists():
+                resources.append("This teacher is already assigned to an overlapping lesson.")
+            if self.room_id and conflicts.filter(room_id=self.room_id).exists():
+                resources.append("This classroom is already in use during the overlapping time.")
+            if resources:
+                errors["start_time"] = resources
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        # Serialize timetable writes for a term so two concurrent admin/API
+        # requests cannot both pass the overlap check before either commits.
+        with transaction.atomic():
+            Term.objects.select_for_update().get(pk=self.term_id)
+            self.full_clean()
+            return super().save(*args, **kwargs)
 
 
 class Examination(TimestampedModel):
