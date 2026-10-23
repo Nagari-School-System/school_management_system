@@ -85,3 +85,7 @@ The Vite dev server proxies `/api` to `http://127.0.0.1:8000`, so run the two to
 - SMS/email notification service (Twilio/SendGrid) wired to absence and discipline events.
 - Frontend: Academics grade-entry grid, Finance dashboard + "Pay Now", and the remaining
   placeholder routes (HR, Leaves, Profile editing) as functional CRUD screens.
+
+## Health checks
+
+The API exposes `GET /healthz` for process liveness and `GET /readyz` for database readiness. The readiness check executes `SELECT 1` and returns `503` when the configured database is unavailable. Set `DEBUG=False`, a unique `SECRET_KEY`, explicit `ALLOWED_HOSTS`, production database settings, and the exact frontend origin before deployment.

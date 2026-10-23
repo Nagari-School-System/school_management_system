@@ -52,3 +52,14 @@ class JWTAuthenticationTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("access", response.json())
+
+
+class HealthEndpointTests(TestCase):
+    def test_liveness_and_database_readiness(self):
+        live = self.client.get("/healthz")
+        self.assertEqual(live.status_code, 200)
+        self.assertEqual(live.json(), {"status": "ok"})
+
+        ready = self.client.get("/readyz")
+        self.assertEqual(ready.status_code, 200)
+        self.assertEqual(ready.json(), {"status": "ready"})
