@@ -209,3 +209,7 @@ SIMPLE_JWT = {
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
 }
+
+# Unattended attendance scanners authenticate with a dedicated device key.
+# Leave unset until a random secret has been provisioned for the device.
+BARCODE_SCANNER_API_KEY = os.getenv("BARCODE_SCANNER_API_KEY", "").strip()

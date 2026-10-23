@@ -180,6 +180,7 @@ def allocate_exam_seats(paper):
 
 @transaction.atomic
 def record_payment(invoice, amount, method, reference, received_by=None, paid_at=None):
+    invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     amount = Decimal(amount)
     if amount <= 0:
         raise ValidationError("Payment amount must be positive.")
@@ -202,6 +203,7 @@ def record_payment(invoice, amount, method, reference, received_by=None, paid_at
 
 @transaction.atomic
 def issue_book(book, borrower, due_date):
+    book = LibraryBook.objects.select_for_update().get(pk=book.pk)
     if book.available_copies < 1:
         raise ValidationError("No copies of this book are available.")
     loan = LibraryLoan.objects.create(
@@ -217,12 +219,13 @@ def issue_book(book, borrower, due_date):
 
 @transaction.atomic
 def return_book(loan, returned_at=None):
+    loan = LibraryLoan.objects.select_for_update().select_related("book").get(pk=loan.pk)
     if loan.status == "RETURNED":
         return loan
     loan.returned_at = returned_at or timezone.now()
     loan.status = "RETURNED"
     loan.save(update_fields=["returned_at", "status", "updated_at"])
-    book = loan.book
+    book = LibraryBook.objects.select_for_update().get(pk=loan.book_id)
     book.available_copies = min(book.copies, book.available_copies + 1)
     book.save(update_fields=["available_copies", "updated_at"])
     return loan

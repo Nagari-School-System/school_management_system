@@ -1,12 +1,16 @@
 import json
+import hmac
 from datetime import date, time
 
+from django.conf import settings
+from django.db.models import Q
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
 
-from accounts.authentication import jwt_login_required, jwt_role_required
+from accounts.authentication import get_jwt_user, jwt_login_required, jwt_role_required
 from .models import (
     Announcement,
     AttendanceRecord,
@@ -39,7 +43,7 @@ def _can_view_student(user, student):
     if user.has_role(*STAFF_ROLES):
         return True
     if user.has_role("STUDENT"):
-        return hasattr(user, "student_profile") and user.student_profile_id == student.id
+        return hasattr(user, "student_profile") and user.student_profile.id == student.id
     if user.has_role("PARENT"):
         return hasattr(user, "parent_profile") and user.parent_profile.students.filter(pk=student.id).exists()
     return False
@@ -52,14 +56,25 @@ def api_health(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 def barcode_scan_api(request):
-    # Deliberately left open to Bearer auth: this is called by unattended
-    # gate/scanner hardware identifying people by their own barcode token,
-    # not by a logged-in portal user.
+    # Trusted hardware can use a device key; the staff web scanner uses JWT.
+    configured_key = getattr(settings, "BARCODE_SCANNER_API_KEY", "")
+    supplied_key = request.headers.get("X-Scanner-API-Key", "")
+    device_authenticated = bool(configured_key and hmac.compare_digest(supplied_key, configured_key))
+    if not device_authenticated:
+        user = get_jwt_user(request)
+        if user is None:
+            return JsonResponse({"error": "Valid staff credentials are required."}, status=401)
+        if not user.has_role(*STAFF_ROLES):
+            return JsonResponse({"error": "Only staff can record attendance scans."}, status=403)
+        request.user = user
     try:
         payload = json.loads(request.body or "{}")
-        result = process_barcode_scan(payload["barcode_token"], payload.get("device_id", ""))
+        token = payload["barcode_token"]
+        if not isinstance(token, str) or not token.strip():
+            return JsonResponse({"error": "barcode_token must be a non-empty string."}, status=400)
+        result = process_barcode_scan(token.strip(), str(payload.get("device_id", ""))[:100])
         return JsonResponse(result, status=201 if result["created"] else 200)
-    except (KeyError, ValueError, ValidationError) as error:
+    except (KeyError, ValueError, ValidationError, TypeError) as error:
         return JsonResponse({"error": str(error)}, status=400)
 
 
@@ -126,7 +141,18 @@ def attendance_api(request):
 def timetable_api(request, term_id):
     entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user")
     school_class = request.GET.get("class")
-    if school_class:
+    if not request.user.has_role(*STAFF_ROLES):
+        class_ids = []
+        if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
+            class_ids = [request.user.student_profile.school_class_id]
+        elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
+            class_ids = list(
+                request.user.parent_profile.students.values_list("school_class_id", flat=True).distinct()
+            )
+        if school_class and str(school_class) not in {str(class_id) for class_id in class_ids}:
+            return JsonResponse({"error": "You cannot view this class timetable."}, status=403)
+        entries = entries.filter(school_class_id__in=class_ids)
+    elif school_class:
         entries = entries.filter(school_class_id=school_class)
     return JsonResponse(
         {
@@ -221,8 +247,21 @@ def exam_papers_api(request):
     )
 
 
+@jwt_login_required
 def announcements_api(request):
-    announcements = Announcement.objects.order_by("-published_at", "-created_at")
+    now = timezone.now()
+    announcements = Announcement.objects.filter(published_at__lte=now).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+    )
+    if request.user.has_role(*STAFF_ROLES):
+        audiences = ("ALL", "STAFF")
+    elif request.user.has_role("STUDENT"):
+        audiences = ("ALL", "STUDENTS")
+    elif request.user.has_role("PARENT"):
+        audiences = ("ALL", "PARENTS")
+    else:
+        audiences = ()
+    announcements = announcements.filter(audience__in=audiences).order_by("-published_at", "-created_at")
     return JsonResponse(
         {
             "results": [
@@ -315,13 +354,25 @@ def generate_seating_api(request):
 @jwt_login_required
 def seating_plan_api(request, paper_id):
     """GET /api/scheduling/seating/<paper_id>/ -> the seating plan, grouped by hall."""
+    if request.user.has_role(*STAFF_ROLES):
+        allowed_student_ids = None
+    elif request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
+        allowed_student_ids = [request.user.student_profile.id]
+    elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
+        allowed_student_ids = list(request.user.parent_profile.students.values_list("id", flat=True))
+    else:
+        return JsonResponse({"error": "You cannot view this seating plan."}, status=403)
+
     try:
         paper = ExamPaper.objects.select_related("subject", "examination").get(pk=paper_id)
     except ExamPaper.DoesNotExist:
         return JsonResponse({"error": "Unknown paper_id."}, status=404)
 
+    candidates_query = ExamCandidate.objects.filter(paper=paper)
+    if allowed_student_ids is not None:
+        candidates_query = candidates_query.filter(student_id__in=allowed_student_ids)
     candidates = (
-        ExamCandidate.objects.filter(paper=paper)
+        candidates_query
         .select_related("student__user", "student__school_class", "room")
         .order_by("room_id", "row", "column")
     )

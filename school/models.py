@@ -198,6 +198,14 @@ class Assessment(TimestampedModel):
     assessment_type = models.CharField(max_length=50, default="Continuous Assessment")
     title = models.CharField(max_length=120)
     subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="assessments")
+    school_class = models.ForeignKey(
+        SchoolClass,
+        on_delete=models.PROTECT,
+        related_name="assessments",
+        null=True,
+        blank=True,
+        help_text="Class assessed. Older assessments may be blank until they are assigned.",
+    )
     term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="assessments")
     max_score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
     weight = models.DecimalField(max_digits=5, decimal_places=2, default=100, validators=[MinValueValidator(0)])

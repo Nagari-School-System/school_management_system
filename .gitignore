@@ -1,1 +1,34 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Local databases and uploaded data
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+*.db
+*.db-*
+media/
+uploads/
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend dependencies and build output
 node_modules/
+frontend/dist/
+dist/
+build/
+
+# Collected deployment assets
+staticfiles/

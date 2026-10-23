@@ -39,6 +39,8 @@ The Django test suite and system checks pass against a temporary test database. 
 
 Payment and messaging providers, production PostgreSQL, backups/restores and complete browser workflows have not been exercised. Set a unique `SECRET_KEY`, `DEBUG=False`, explicit hosts/CORS, and production database credentials before deployment. Do not use real student data in an unsecured demo.
 
+The attendance scanner endpoint accepts staff JWT credentials for the web scanner. Unattended hardware can use `BARCODE_SCANNER_API_KEY` in the `X-Scanner-API-Key` header; provision a long random value in the server environment and trusted scanner devices. Use HTTPS for scanner traffic.
+
 ## License
 
 No repository license file is included. Unless the project owner adds a license, do not assume the code, data or model artifacts may be redistributed or reused. Verify third-party data and model terms separately.
