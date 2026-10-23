@@ -232,6 +232,12 @@ def terms_api(request):
 @jwt_login_required
 def classes_api(request):
     classes = SchoolClass.objects.order_by("name", "arm")
+    if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
+        classes = classes.filter(pk=request.user.student_profile.school_class_id)
+    elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
+        classes = classes.filter(pk__in=request.user.parent_profile.students.values("school_class_id"))
+    elif not request.user.has_role(*STAFF_ROLES):
+        classes = classes.none()
     return JsonResponse({"results": [{"id": cls.id, "name": str(cls)} for cls in classes]})
 
 
@@ -245,7 +251,17 @@ def rooms_api(request):
 
 @jwt_login_required
 def exam_papers_api(request):
+    candidates = ExamCandidate.objects.all()
+    staff_view = request.user.has_role(*STAFF_ROLES)
+    if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
+        candidates = candidates.filter(student=request.user.student_profile)
+    elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
+        candidates = candidates.filter(student__in=request.user.parent_profile.students.all())
+    elif not staff_view:
+        return JsonResponse({"error": "You cannot view exam papers."}, status=403)
     papers = ExamPaper.objects.select_related("subject", "examination", "room").order_by("-exam_date")
+    if not staff_view:
+        papers = papers.filter(pk__in=candidates.values("paper_id")).distinct()
     return JsonResponse(
         {
             "results": [
@@ -255,7 +271,7 @@ def exam_papers_api(request):
                     "examination": paper.examination.name,
                     "exam_date": paper.exam_date.isoformat(),
                     "room": paper.room.name,
-                    "candidate_count": paper.candidates.count(),
+                    "candidate_count": paper.candidates.count() if staff_view else candidates.filter(paper=paper).count(),
                 }
                 for paper in papers
             ]

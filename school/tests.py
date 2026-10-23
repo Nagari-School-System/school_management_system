@@ -438,10 +438,20 @@ class SchedulingAPITests(TestCase):
             exam_date=date(2030, 10, 1), start_time="09:00", room=self.room,
         )
         student_user = User.objects.create_user(username="api-student", password="pass12345")
-        student = StudentProfile.objects.create(
+        self.student_user = student_user
+        self.student = StudentProfile.objects.create(
             user=student_user, admission_number="API-0001", school_class=self.school_class,
         )
-        ExamCandidate.objects.create(paper=self.paper, student=student)
+        ExamCandidate.objects.create(paper=self.paper, student=self.student)
+        other_user = User.objects.create_user(username="api-other-student", password="pass12345")
+        other_student = StudentProfile.objects.create(
+            user=other_user, admission_number="API-0002", school_class=self.school_class,
+        )
+        ExamCandidate.objects.create(paper=self.paper, student=other_student)
+        self.assessment = Assessment.objects.create(
+            title="First CA", subject=self.subject, term=self.term, school_class=self.school_class,
+            max_score=100, weight=100,
+        )
 
     def _token_for(self, username):
         response = self.client.post(
@@ -519,7 +529,7 @@ class SchedulingAPITests(TestCase):
             content_type="application/json", **self._auth_header("sched-admin"),
         )
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["seated"], 1)
+        self.assertEqual(response.json()["seated"], 2)
 
         response = self.client.get(
             f"/api/scheduling/seating/{self.paper.id}/", **self._auth_header("sched-teacher"),
@@ -527,7 +537,7 @@ class SchedulingAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["paper"]["subject"], "Mathematics")
-        self.assertEqual(len(data["halls"][0]["seats"]), 1)
+        self.assertEqual(len(data["halls"][0]["seats"]), 2)
 
     def test_lookup_endpoints_require_auth_and_return_reference_data(self):
         for path in ("/api/terms/", "/api/classes/", "/api/rooms/", "/api/exams/papers/"):
@@ -538,4 +548,30 @@ class SchedulingAPITests(TestCase):
         self.assertEqual(self.client.get("/api/rooms/", **headers).json()["results"][0]["name"], "API Room")
         papers = self.client.get("/api/exams/papers/", **headers).json()["results"]
         self.assertEqual(papers[0]["subject"], "Mathematics")
-        self.assertEqual(papers[0]["candidate_count"], 1)
+        self.assertEqual(papers[0]["candidate_count"], 2)
+
+    def test_student_exam_papers_are_scoped_to_their_own_candidate_records(self):
+        response = self.client.get("/api/exams/papers/", **self._auth_header("api-student"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["results"]), 1)
+        self.assertEqual(response.json()["results"][0]["candidate_count"], 1)
+
+    def test_student_class_lookup_only_returns_their_class(self):
+        SchoolClass.objects.create(name="SS 2", arm="B")
+
+        response = self.client.get("/api/classes/", **self._auth_header("api-student"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.json()["results"]], [self.school_class.id])
+
+    def test_teacher_assessment_picker_only_returns_assigned_class_assessments(self):
+        response = self.client.get("/api/academics/assessments/", **self._auth_header("sched-api-teacher"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.json()["results"]], [self.assessment.id])
+
+    def test_student_cannot_access_the_grade_entry_assessment_picker(self):
+        response = self.client.get("/api/academics/assessments/", **self._auth_header("api-student"))
+
+        self.assertEqual(response.status_code, 403)

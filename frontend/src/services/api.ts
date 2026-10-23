@@ -1,4 +1,5 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { useAuthStore } from "../store/auth";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "/api",
@@ -21,9 +22,10 @@ async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = localStorage.getItem("school_refresh_token");
   if (!refreshToken) return null;
   try {
-    const response = await axios.post(`${api.defaults.baseURL}/token/refresh/`, { refresh: refreshToken });
+    const baseURL = (api.defaults.baseURL ?? "/api").replace(/\/$/, "");
+    const response = await axios.post(`${baseURL}/token/refresh/`, { refresh: refreshToken });
     const newAccessToken: string = response.data.access;
-    localStorage.setItem("school_access_token", newAccessToken);
+    useAuthStore.getState().setTokens(newAccessToken, response.data.refresh);
     return newAccessToken;
   } catch {
     return null;

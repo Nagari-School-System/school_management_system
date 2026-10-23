@@ -68,6 +68,7 @@ MIDDLEWARE = [
 # CORS Configuration - Allow Vercel frontend to interact with Django API
 CORS_ALLOW_ALL_ORIGINS = DEBUG and os.getenv("CORS_ALLOW_ALL_ORIGINS", "False").lower() == "true"
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",") if origin.strip()]
+FRONTEND_URL = os.getenv("FRONTEND_URL", "").rstrip("/")
 
 ROOT_URLCONF = "core.urls"
 

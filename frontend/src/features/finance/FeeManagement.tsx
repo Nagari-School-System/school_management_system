@@ -1,192 +1,62 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { AlertCircle, CheckCircle2, CreditCard, Loader2, ReceiptText } from "lucide-react";
+import { AxiosError } from "axios";
 import { api } from "../../services/api";
+import { useAuthStore } from "../../store/auth";
 
-// Local, self-contained types so this file has zero dependency on shared
-// type files. Adjust field names here if your serializer differs.
-interface Invoice {
-  id: number;
-  number: string;
-  term: string;
-  status: "OPEN" | "PARTIAL" | "PAID" | "VOID";
-  total: string; // Decimal fields come back as strings from Django's JSON encoder
-  paid: string;
-  balance: string;
-  due_date: string | null;
-}
+interface Invoice { id: number; number: string; term: string; status: "OPEN" | "PARTIAL" | "PAID" | "VOID"; total: string; paid: string; balance: string; due_date: string | null }
+interface ApiErrorBody { error: string }
+interface InitializePaymentResponse { authorization_url: string; access_code: string; reference: string }
 
-interface InitializePaymentResponse {
-  authorization_url: string;
-  access_code: string;
-  reference: string;
-}
-
-interface ApiErrorBody {
-  error: string;
-}
-
-// --- assumed endpoints ---------------------------------------------------
-// GET  /api/finance/invoices/                 -> { results: Invoice[] }
-// POST /api/finance/paystack/initialize/       body: { invoice_id }
-//      -> InitializePaymentResponse (redirect the browser to authorization_url)
-// These aren't part of finance_services.py itself - see the import notes
-// for the two-line view + url you'll need to expose them.
-// ---------------------------------------------------------------------------
-
-async function fetchInvoices(): Promise<Invoice[]> {
+async function fetchInvoices() {
   const { data } = await api.get<{ results: Invoice[] }>("/finance/invoices/");
   return data.results;
 }
 
-async function initializePayment(invoiceId: number): Promise<InitializePaymentResponse> {
-  const { data } = await api.post<InitializePaymentResponse>("/finance/paystack/initialize/", {
-    invoice_id: invoiceId,
-  });
+async function initializePayment(invoiceId: number) {
+  const { data } = await api.post<InitializePaymentResponse>("/finance/paystack/initialize/", { invoice_id: invoiceId });
   return data;
 }
 
-const STATUS_BADGE: Record<Invoice["status"], string> = {
-  OPEN: "bg-slate-100 text-slate-700",
-  PARTIAL: "bg-amber-100 text-amber-700",
-  PAID: "bg-emerald-100 text-emerald-700",
-  VOID: "bg-red-100 text-red-700",
-};
-
-function formatCurrency(value: string) {
-  const amount = Number(value);
-  return Number.isFinite(amount) ? `₦${amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}` : value;
-}
+const statusLabels: Record<Invoice["status"], string> = { OPEN: "Due", PARTIAL: "Partially paid", PAID: "Paid", VOID: "Cancelled" };
+const formatCurrency = (value: string | number) => `₦${Number(value).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function FeeManagement() {
+  const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
-  const [payingInvoiceId, setPayingInvoiceId] = useState<number | null>(null);
+  const [payingId, setPayingId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: ["finance", "invoices"], queryFn: fetchInvoices });
+  const canPay = user?.role === "STUDENT" || user?.role === "PARENT";
+  const balanceTotal = data.reduce((total, invoice) => total + Math.max(0, Number(invoice.balance) || 0), 0);
 
-  const { data: invoices, isLoading, isError } = useQuery({
-    queryKey: ["finance", "invoices"],
-    queryFn: fetchInvoices,
-  });
-
-  const payMutation = useMutation({
+  const payment = useMutation({
     mutationFn: initializePayment,
-    onMutate: (invoiceId: number) => {
-      setError("");
-      setPayingInvoiceId(invoiceId);
-    },
-    onSuccess: (data) => {
-      // Paystack completes the flow on their hosted checkout page, then
-      // redirects back to your callback_url (wire that up server-side in
-      // initialize_paystack_transaction's `callback_url` argument).
-      window.location.href = data.authorization_url;
-    },
-    onError: (err) => {
-      const message = (err as AxiosError<ApiErrorBody>).response?.data?.error;
-      setError(message ?? "Could not start checkout. Please try again.");
-      setPayingInvoiceId(null);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["finance", "invoices"] });
-    },
+    onMutate: (invoiceId: number) => { setError(""); setPayingId(invoiceId); },
+    onSuccess: ({ authorization_url }) => { window.location.assign(authorization_url); },
+    onError: (err) => { setError((err as AxiosError<ApiErrorBody>).response?.data?.error ?? "Checkout couldn’t start. Please try again."); },
+    onSettled: () => { setPayingId(null); queryClient.invalidateQueries({ queryKey: ["finance", "invoices"] }); },
   });
 
-  return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Fee Management</h1>
-        <p className="mt-1 text-sm text-slate-500">Outstanding balances and payment history for this account.</p>
-      </div>
-
-      {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {error}
-        </div>
-      )}
-
-      {isLoading && (
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading invoices…
-        </div>
-      )}
-
-      {isError && !isLoading && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-sm text-red-700">
-          Could not load invoices. Refresh to try again.
-        </div>
-      )}
-
-      {!isLoading && !isError && invoices?.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-slate-500">
-          <ReceiptText className="h-6 w-6" />
-          <p className="text-sm font-medium">No invoices yet</p>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {invoices?.map((invoice) => {
-          const balance = Number(invoice.balance);
-          const canPay = invoice.status !== "PAID" && invoice.status !== "VOID" && balance > 0;
-          const isPayingThis = payMutation.isPending && payingInvoiceId === invoice.id;
-
-          return (
-            <div
-              key={invoice.id}
-              className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-900">{invoice.number}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[invoice.status]}`}>
-                    {invoice.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-slate-500">
-                  {invoice.term} · Due {invoice.due_date ?? "—"}
-                </p>
-                <div className="mt-3 flex gap-6 text-sm">
-                  <div>
-                    <p className="text-slate-400">Total</p>
-                    <p className="font-medium text-slate-900">{formatCurrency(invoice.total)}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Paid</p>
-                    <p className="font-medium text-slate-900">{formatCurrency(invoice.paid)}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Balance</p>
-                    <p className="font-semibold text-slate-900">{formatCurrency(invoice.balance)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={!canPay || payMutation.isPending}
-                onClick={() => payMutation.mutate(invoice.id)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-              >
-                {isPayingThis ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Starting checkout…
-                  </>
-                ) : invoice.status === "PAID" ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" /> Paid
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="h-4 w-4" /> Pay Now
-                  </>
-                )}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+  return <section className="feature-page">
+    <div className="page-intro page-intro-row"><div><span className="eyebrow">Accounts</span><h2>Fees &amp; invoices</h2><p>Review balances and payment status for your account.</p></div><button type="button" className="button button-secondary" onClick={() => refetch()} disabled={isLoading}><ReceiptText size={16} /> Refresh</button></div>
+    <div className="finance-summary surface-card"><div><span className="eyebrow">Outstanding balance</span><strong>{formatCurrency(balanceTotal)}</strong><p>{data.filter((invoice) => Number(invoice.balance) > 0 && invoice.status !== "VOID").length} invoice(s) need attention</p></div><span className="finance-summary-icon"><CreditCard size={23} /></span></div>
+    {error && <div className="notice-card notice-error" role="alert"><AlertCircle size={17} />{error}</div>}
+    {isLoading && <div className="surface-card loading-state"><Loader2 size={18} className="spin" /> Loading invoices…</div>}
+    {isError && !isLoading && <div className="notice-card notice-error" role="alert">Invoices couldn’t be loaded. Check your connection and try again.</div>}
+    {!isLoading && !isError && data.length === 0 && <div className="empty-panel"><ReceiptText size={26} /><h3>No invoices yet</h3><p>When an invoice is issued, it will appear here.</p></div>}
+    {!isLoading && data.length > 0 && <div className="invoice-list">{data.map((invoice) => {
+      const balance = Number(invoice.balance) || 0;
+      const paying = payment.isPending && payingId === invoice.id;
+      const paymentAvailable = canPay && invoice.status !== "PAID" && invoice.status !== "VOID" && balance > 0;
+      return <article className="surface-card invoice-card" key={invoice.id}>
+        <div className="invoice-main"><span className="invoice-icon"><ReceiptText size={19} /></span><div><div className="invoice-heading"><h3>{invoice.number}</h3><span className={`status-badge status-${invoice.status.toLowerCase()}`}>{statusLabels[invoice.status]}</span></div><p>{invoice.term} <span>·</span> Due {invoice.due_date ?? "No due date"}</p><div className="invoice-values"><div><small>Invoice total</small><strong>{formatCurrency(invoice.total)}</strong></div><div><small>Paid</small><strong>{formatCurrency(invoice.paid)}</strong></div><div><small>Remaining</small><strong>{formatCurrency(invoice.balance)}</strong></div></div></div></div>
+        {paymentAvailable && <button type="button" className="button button-primary pay-button" disabled={payment.isPending} onClick={() => payment.mutate(invoice.id)}>{paying ? <><Loader2 size={16} className="spin" /> Opening checkout…</> : <><CreditCard size={16} /> Pay online</>}</button>}
+        {invoice.status === "PAID" && <span className="paid-confirmation"><CheckCircle2 size={16} /> Settled</span>}
+      </article>;
+    })}</div>}
+  </section>;
 }
 
 export default FeeManagement;

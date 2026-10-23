@@ -24,8 +24,11 @@ urlpatterns = [
     # Finance Routes
     path('finance/invoices/', finance_views.invoices_api, name='invoices_api'),
     path('finance/paystack/initialize/', finance_views.paystack_initialize_api, name='paystack_initialize'),
+    path('finance/paystack/verify/', finance_views.paystack_verify_api, name='paystack_verify'),
+    path('finance/paystack/webhook/', finance_views.paystack_webhook_api, name='paystack_webhook'),
 
     # Academic Routes
+    path('academics/assessments/', academic_views.assessments_api, name='assessments_api'),
     path('academics/roster/<int:assessment_id>/', academic_views.roster_api, name='roster_api'),
     path('academics/grades/bulk-save/', academic_views.bulk_save_grades_api, name='bulk_save_grades'),
 

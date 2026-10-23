@@ -1,19 +1,31 @@
 import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ArrowLeft, Home } from "lucide-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
 import { LoginPage } from "./features/auth/LoginPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { ScannerPage } from "./features/attendance/ScannerPage";
 import { SchedulingPage } from "./features/scheduling/SchedulingPage";
+import { AcademicsPage } from "./features/academics/AcademicsPage";
+import { FeeManagement } from "./features/finance/FeeManagement";
+import { PaymentCallbackPage } from "./features/finance/PaymentCallbackPage";
+import { AnnouncementsPage } from "./features/announcements/AnnouncementsPage";
 import { useAuthStore } from "./store/auth";
+import type { Role } from "./types";
 import "./styles.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
+const ACADEMIC_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"];
+const STAFF_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"];
+const FINANCE_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"];
+const COMMUNITY_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"];
 
-function Placeholder({ title, description }: { title: string; description: string }) {
-  return <section><span className="eyebrow">Workspace</span><h2>{title}</h2><p className="muted">{description}</p><div className="empty-state"><strong>This module is ready for API wiring.</strong><span>The backend endpoint and typed feature boundary are already in place for the next sprint.</span></div></section>;
+function NotFoundPage() {
+  const user = useAuthStore((state) => state.user);
+  const home = user ? "/dashboard" : "/login";
+  return <main className="not-found-page"><div className="not-found-card"><span className="not-found-code">404</span><span className="eyebrow">Page not found</span><h1>This page isn’t on the timetable.</h1><p>The address may be old or mistyped. Head back to your Nagari workspace.</p><Link className="button button-primary" to={home}><Home size={16} /> Back to {user ? "overview" : "sign in"}</Link><button className="back-link" onClick={() => window.history.back()}><ArrowLeft size={15} /> Go to previous page</button></div></main>;
 }
 
 function useSessionExpiryHandler() {
@@ -27,5 +39,17 @@ function useSessionExpiryHandler() {
 
 export function App() {
   useSessionExpiryHandler();
-  return <QueryClientProvider client={queryClient}><BrowserRouter><Routes><Route path="/login" element={<LoginPage />} /><Route element={<ProtectedRoute />}><Route element={<AppLayout />}><Route path="/dashboard" element={<DashboardPage />} /><Route path="/attendance/scanner" element={<ScannerPage />} /><Route path="/academics" element={<Placeholder title="Academics" description="Assessments, grades, approvals, and report cards." />} /><Route path="/scheduling" element={<SchedulingPage />} /><Route path="/finance" element={<Placeholder title="Finance" description="Fees, invoices, payments, and receipts." />} /><Route path="/users" element={<Placeholder title="People" description="Students, staff, parents, and role access." />} /><Route path="/announcements" element={<Placeholder title="Announcements" description="Keep families and staff informed." />} /></Route></Route><Route path="*" element={<Navigate to="/dashboard" replace />} /></Routes></BrowserRouter></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
+    <Route path="/login" element={<LoginPage />} />
+    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    <Route element={<ProtectedRoute />}><Route element={<AppLayout />}>
+      <Route path="/dashboard" element={<DashboardPage />} />
+      <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>
+      <Route element={<ProtectedRoute allowedRoles={ACADEMIC_ROLES} />}><Route path="/academics" element={<AcademicsPage />} /></Route>
+      <Route path="/scheduling" element={<SchedulingPage />} />
+      <Route element={<ProtectedRoute allowedRoles={FINANCE_ROLES} />}><Route path="/finance" element={<FeeManagement />} /><Route path="/finance/callback" element={<PaymentCallbackPage />} /></Route>
+      <Route element={<ProtectedRoute allowedRoles={COMMUNITY_ROLES} />}><Route path="/announcements" element={<AnnouncementsPage />} /></Route>
+    </Route></Route>
+    <Route path="*" element={<NotFoundPage />} />
+  </Routes></BrowserRouter></QueryClientProvider>;
 }

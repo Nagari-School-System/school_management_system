@@ -159,6 +159,8 @@ def allocate_exam_seats(paper):
 def record_payment(invoice, amount, method, reference, received_by=None, paid_at=None):
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     amount = Decimal(amount)
+    if invoice.status == "VOID":
+        raise ValidationError("This invoice has been cancelled and cannot receive payments.")
     if amount <= 0:
         raise ValidationError("Payment amount must be positive.")
     paid = invoice.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")

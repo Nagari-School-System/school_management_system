@@ -72,14 +72,14 @@ export function SeatingView() {
   return <div className="scheduling-panel">
     <div className="scheduling-controls">
       <label>Exam paper<select value={paperId ?? ""} onChange={(e) => setPaperId(Number(e.target.value))}>{papers.map((p) => <option key={p.id} value={p.id}>{p.examination} · {p.subject} ({p.exam_date}) — {p.candidate_count} candidates</option>)}</select></label>
-      {canGenerate && <button type="button" className="primary-button" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Seating…" : "Generate seating"}</button>}
+      {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Seating…" : "Generate seating"}</button>}
     </div>
 
-    {error && <div className="alert error">{error}</div>}
-    {summary && <div className="alert success">Seated {summary.seated} candidate(s) across {summary.rooms_used} hall(s).{summary.unresolved_adjacencies > 0 ? ` ${summary.unresolved_adjacencies} pair(s) of same-class neighbours were unavoidable.` : " No two same-class candidates ended up beside or behind each other."}</div>}
+    {error && <div className="notice-card notice-error" role="alert">{error}</div>}
+    {summary && <div className="notice-card notice-success" role="status">Seated {summary.seated} candidate(s) across {summary.rooms_used} hall(s).{summary.unresolved_adjacencies > 0 ? ` ${summary.unresolved_adjacencies} pair(s) of same-class neighbours were unavoidable.` : " No two same-class candidates ended up beside or behind each other."}</div>}
 
     {loading ? <p className="muted">Loading seating plan…</p> : !plan || plan.halls.length === 0 ? (
-      <div className="empty-state"><Armchair size={28} /><strong>No seating plan yet for this paper.</strong><span>{canGenerate ? "Use \u201CGenerate seating\u201D to allocate seats." : "Ask an administrator to generate one."}</span></div>
+      <div className="empty-panel"><Armchair size={28} /><h3>No seating plan yet</h3><p>{canGenerate ? "Generate a seating plan to place registered candidates in the available halls." : "An administrator will publish the seating plan here."}</p></div>
     ) : (
       <div className="seating-halls">{plan.halls.map((hall) => {
         const rows = hall.rows ?? Math.max(...hall.seats.map((s) => s.row), 1);

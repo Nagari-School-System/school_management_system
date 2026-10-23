@@ -18,6 +18,10 @@ The Vite development server proxies `/api` to `http://127.0.0.1:8000`, so start 
 
 Set `VITE_API_URL` in `.env` when the API is hosted elsewhere. Sign in with real Django user credentials — `POST /api/token/` issues the JWT pair, `Axios` attaches the access token to every request, and a 401 triggers a silent refresh via `/api/token/refresh/` before falling back to logout.
 
+## Vercel deployment
+
+Set the Vercel project's **Root Directory** to `frontend`, use `npm run build` as the build command, and `dist` as the output directory. `vercel.json` rewrites app routes such as `/login` back to the Vite entry page, so directly opening or refreshing a React route no longer returns Vercel's 404 page. Set `VITE_API_URL` to the deployed Django API base (including `/api`) in the Vercel environment variables.
+
 ## Structure
 
 - `src/features`: domain pages — `auth` (JWT login), `dashboard`, `attendance` (barcode scanner), `scheduling` (OR-Tools timetable + exam seating)

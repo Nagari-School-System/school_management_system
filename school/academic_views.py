@@ -41,6 +41,45 @@ def _can_manage_assessment(user, assessment, school_class):
     ).exists()
 
 
+@require_http_methods(["GET"])
+@jwt_login_required
+def assessments_api(request):
+    """List assessments the current academic administrator or teacher may manage."""
+    assessments = Assessment.objects.select_related("subject", "term__session", "school_class").order_by(
+        "-term__session__start_date", "-term__number", "date", "title"
+    )
+    teacher_assignments = None
+    if not request.user.has_role(*ACADEMIC_ADMIN_ROLES):
+        if not request.user.has_role("TEACHER") or not hasattr(request.user, "staff_profile"):
+            return JsonResponse({"error": "You cannot view assessments."}, status=403)
+        teacher_assignments = set(
+            SubjectAssignment.objects.filter(teacher=request.user.staff_profile).values_list(
+                "subject_id", "term_id", "school_class_id"
+            )
+        )
+
+    results = []
+    for assessment in assessments:
+        school_class = _assessment_class(assessment)
+        if teacher_assignments is not None and (
+            school_class is None
+            or (assessment.subject_id, assessment.term_id, school_class.id) not in teacher_assignments
+        ):
+            continue
+        results.append(
+            {
+                "id": assessment.id,
+                "title": assessment.title,
+                "subject": assessment.subject.name,
+                "class_name": str(school_class) if school_class else "Class not assigned",
+                "term": str(assessment.term),
+                "max_score": float(assessment.max_score),
+                "date": assessment.date.isoformat() if assessment.date else None,
+            }
+        )
+    return JsonResponse({"results": results})
+
+
 def _json_body(request):
     try:
         return json.loads(request.body or "{}")

@@ -7,11 +7,13 @@ optionally PAYSTACK_CURRENCY) so nothing needs to be added to settings.py.
 import hashlib
 import hmac
 import os
+import re
 import uuid
 from decimal import Decimal
 
 import requests
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -46,13 +48,19 @@ def initialize_paystack_transaction(invoice, email: str, callback_url: str | Non
     """
     paid = invoice.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
     outstanding = invoice.total - paid
+    if invoice.status == "VOID":
+        raise ValidationError("This invoice has been cancelled and cannot be paid.")
     amount = Decimal(str(amount)) if amount is not None else outstanding
     if amount <= 0:
         raise ValidationError("This invoice has no outstanding balance to pay.")
+    if amount * 100 != (amount * 100).to_integral_value():
+        raise ValidationError("Payment amounts must use two decimal places or fewer.")
     if amount > outstanding:
         raise ValidationError("Amount exceeds the invoice's outstanding balance.")
 
-    reference = f"INV-{invoice.number}-{uuid.uuid4().hex[:10].upper()}"
+    if not email:
+        raise ValidationError("Add an email address to your school account before paying online.")
+    reference = f"NAG-{invoice.pk}-{uuid.uuid4().hex[:10].upper()}"
     payload = {
         "email": email,
         "amount": int(amount * 100),  # Paystack expects the smallest currency subunit (kobo/cents).
@@ -63,13 +71,16 @@ def initialize_paystack_transaction(invoice, email: str, callback_url: str | Non
     if callback_url:
         payload["callback_url"] = callback_url
 
-    response = requests.post(
-        f"{PAYSTACK_BASE_URL}/transaction/initialize",
-        json=payload,
-        headers={"Authorization": f"Bearer {_secret_key()}"},
-        timeout=15,
-    )
-    body = response.json()
+    try:
+        response = requests.post(
+            f"{PAYSTACK_BASE_URL}/transaction/initialize",
+            json=payload,
+            headers={"Authorization": f"Bearer {_secret_key()}"},
+            timeout=15,
+        )
+        body = response.json()
+    except (requests.RequestException, ValueError) as error:
+        raise ValidationError("Paystack is temporarily unavailable. Please try again shortly.") from error
     if not response.ok or not body.get("status"):
         raise ValidationError(body.get("message", "Could not start a Paystack transaction."))
 
@@ -102,45 +113,91 @@ def verify_paystack_transaction(reference: str, invoice=None, received_by=None) 
 
     existing = Payment.objects.filter(reference=reference).first()
     if existing:
+        if invoice is not None and existing.invoice_id != invoice.pk:
+            raise ValidationError("This payment reference does not belong to that invoice.")
         return {"status": "already_recorded", "payment_id": existing.id, "amount": existing.amount}
 
-    response = requests.get(
-        f"{PAYSTACK_BASE_URL}/transaction/verify/{reference}",
-        headers={"Authorization": f"Bearer {_secret_key()}"},
-        timeout=15,
-    )
-    body = response.json()
+    try:
+        response = requests.get(
+            f"{PAYSTACK_BASE_URL}/transaction/verify/{reference}",
+            headers={"Authorization": f"Bearer {_secret_key()}"},
+            timeout=15,
+        )
+        body = response.json()
+    except (requests.RequestException, ValueError) as error:
+        raise ValidationError("Paystack is temporarily unavailable. Please try again shortly.") from error
     if not response.ok or not body.get("status"):
         raise ValidationError(body.get("message", "Could not verify this transaction with Paystack."))
 
     data = body["data"]
+    if data.get("reference") != reference:
+        raise ValidationError("Paystack returned a different payment reference.")
     if data.get("status") != "success":
         return {"status": data.get("status", "failed"), "payment_id": None, "amount": None}
 
-    # Trust Paystack's own reported amount over anything the client claims.
-    amount = Decimal(data["amount"]) / 100
-    invoice = invoice or _invoice_from_metadata(data)
+    metadata_invoice = _invoice_from_metadata(data)
+    if invoice is not None and metadata_invoice is not None and metadata_invoice.pk != invoice.pk:
+        raise ValidationError("This payment reference does not belong to that invoice.")
+    invoice = invoice or metadata_invoice
     if invoice is None:
         raise ValidationError("Could not determine which invoice this payment belongs to.")
+    if metadata_invoice is None or metadata_invoice.pk != invoice.pk:
+        raise ValidationError("Paystack payment metadata does not match this invoice.")
+    expected_currency = os.environ.get("PAYSTACK_CURRENCY", "NGN").upper()
+    if data.get("currency", "").upper() != expected_currency:
+        raise ValidationError("The payment currency does not match the school account currency.")
 
-    payment = record_payment(
-        invoice=invoice,
-        amount=amount,
-        method="ONLINE",
-        reference=reference,
-        received_by=received_by,
-        paid_at=timezone.now(),
-    )
+    # Trust Paystack's own reported amount over anything the client claims.
+    amount = Decimal(data["amount"]) / 100
+    try:
+        with transaction.atomic():
+            # Lock the invoice before the second idempotency check. This closes
+            # the race where a callback and webhook verify the same reference
+            # before either one has inserted the Payment row.
+            from .models import Invoice
+
+            invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+            existing = Payment.objects.filter(reference=reference).first()
+            if existing:
+                if existing.invoice_id != invoice.pk:
+                    raise ValidationError("This payment reference does not belong to that invoice.")
+                return {"status": "already_recorded", "payment_id": existing.id, "amount": existing.amount}
+            payment = record_payment(
+                invoice=invoice,
+                amount=amount,
+                method="ONLINE",
+                reference=reference,
+                received_by=received_by,
+                paid_at=timezone.now(),
+            )
+    except IntegrityError:
+        # A webhook and the browser callback can verify the same transaction at
+        # once. The unique reference makes the winner authoritative.
+        payment = Payment.objects.filter(reference=reference).first()
+        if payment is None:
+            raise
+        if payment.invoice_id != invoice.pk:
+            raise ValidationError("This payment reference does not belong to that invoice.")
+        return {"status": "already_recorded", "payment_id": payment.id, "amount": payment.amount}
     return {"status": "success", "payment_id": payment.id, "amount": amount}
 
 
 def _invoice_from_metadata(paystack_data: dict):
     from .models import Invoice
 
-    invoice_id = (paystack_data.get("metadata") or {}).get("invoice_id")
+    metadata = paystack_data.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        return None
+    invoice_id = metadata.get("invoice_id")
     if not invoice_id:
         return None
     return Invoice.objects.filter(pk=invoice_id).first()
+
+
+def invoice_id_from_reference(reference: str):
+    """Read the invoice id from a locally generated Nagari payment reference."""
+    match = re.fullmatch(r"NAG-(\d+)-[A-F0-9]{10}", reference or "")
+    return int(match.group(1)) if match else None
 
 
 def verify_webhook_signature(request_body: bytes, signature_header: str | None) -> bool:

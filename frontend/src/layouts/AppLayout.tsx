@@ -1,35 +1,35 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Bell, BookOpen, CalendarDays, CreditCard, LayoutDashboard, LogOut, ScanLine, Users } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, CreditCard, LayoutDashboard, LogOut, Megaphone, Menu, ScanLine, X } from "lucide-react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabels } from "../config/roles";
 import { api } from "../services/api";
 import { useAuthStore } from "../store/auth";
+import type { Role } from "../types";
 
-interface NotificationItem {
-  id: number;
-  title: string;
-  body: string;
-  created_at: string;
-  read: boolean;
-}
-
-const links = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/attendance/scanner", label: "Attendance scanner", icon: ScanLine },
-  { to: "/academics", label: "Academics", icon: BookOpen },
-  { to: "/scheduling", label: "Scheduling", icon: CalendarDays },
-  { to: "/finance", label: "Finance", icon: CreditCard },
-  { to: "/users", label: "People", icon: Users },
-  { to: "/announcements", label: "Announcements", icon: Bell },
+interface NotificationItem { id: number; title: string; body: string; created_at: string; read: boolean }
+const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
+  { to: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
+  { to: "/attendance/scanner", label: "Attendance", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
+  { to: "/academics", label: "Academics", icon: BookOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
+  { to: "/scheduling", label: "Schedule & exams", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
+  { to: "/finance", label: "Fees", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"] },
+  { to: "/announcements", label: "Announcements", icon: Megaphone, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
 ];
 
 export function AppLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const visibleLinks = links.filter((item) => user && item.roles.includes(user.role));
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const activePage = visibleLinks.find((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+  const pageTitle = activePage?.label ?? "Your workspace";
+  const displayName = user?.displayName ?? "Nagari user";
 
+  useEffect(() => { setMobileNavOpen(false); }, [location.pathname]);
   useEffect(() => {
     api.get<{ results: NotificationItem[] }>("/notifications/")
       .then((response) => setNotifications(response.data.results))
@@ -43,29 +43,34 @@ export function AppLayout() {
     try {
       const response = await api.get<{ results: NotificationItem[] }>("/notifications/");
       setNotifications(response.data.results);
-    } catch {
-      setNotifications([]);
-    }
+    } catch { setNotifications([]); }
   };
 
-  const markRead = async (notification: NotificationItem) => {
-    if (notification.read) return;
+  const markRead = async (item: NotificationItem) => {
+    if (item.read) return;
     try {
-      await api.post(`/notifications/${notification.id}/read/`);
-      setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, read: true } : item));
-    } catch {
-      // Keep the item unread so the administrator can retry.
-    }
+      await api.post(`/notifications/${item.id}/read/`);
+      setNotifications((current) => current.map((notice) => notice.id === item.id ? { ...notice, read: true } : notice));
+    } catch { /* Leave it unread so it can be retried. */ }
   };
 
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">N</span><div><strong>Nagari</strong><small>School management</small></div></div>
-        <nav>{links.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} />{label}</NavLink>)}</nav>
-        <div className="sidebar-footer"><div className="avatar">{user?.displayName.slice(0, 1) ?? "U"}</div><div className="user-meta"><strong>{user?.displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></div><button className="icon-button" aria-label="Log out" onClick={() => { logout(); navigate("/login"); }}><LogOut size={17} /></button></div>
-      </aside>
-      <main className="main-content"><header className="topbar"><div><span className="eyebrow">Nagari School Management</span><h1>Welcome, {user?.displayName.split(" ")[0] ?? "there"}</h1></div><div className="topbar-actions"><span className="status-dot">All systems operational</span><div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={19} />{unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}</button>{notificationsOpen && <div className="notification-panel"><strong>Notifications</strong>{notifications.length === 0 ? <p className="muted">You are all caught up.</p> : notifications.map((item) => <button key={item.id} type="button" className={item.read ? "notification-item read" : "notification-item"} onClick={() => markRead(item)}><b>{item.title}</b><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>)}</div>}</div></div></header><div className="page-content"><Outlet /></div></main>
-    </div>
-  );
+  const signOut = () => { logout(); navigate("/login", { replace: true }); };
+
+  return <div className="app-shell">
+    {mobileNavOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
+    <aside className={mobileNavOpen ? "sidebar sidebar-open" : "sidebar"} aria-label="Main navigation">
+      <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-mark">N</span><span className="brand-copy"><strong>Nagari</strong><small>School portal</small></span></NavLink>
+      <div className="nav-section-label">Workspace</div>
+      <nav className="sidebar-nav">{visibleLinks.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-footer"><span className="avatar">{displayName.trim().charAt(0).toUpperCase()}</span><span className="user-meta"><strong>{displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></span><button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><LogOut size={17} /></button></div><p className="sidebar-caption">A better school day, together.</p></div>
+    </aside>
+
+    <main className="main-content">
+      <header className="topbar">
+        <div className="topbar-title"><button type="button" className="mobile-menu-button icon-button" aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? <X size={20} /> : <Menu size={20} />}</button><div><span className="eyebrow">Nagari · {user ? roleLabels[user.role] : "School portal"}</span><h1>{pageTitle}</h1></div></div>
+        <div className="topbar-actions"><span className="topbar-greeting">Welcome, {displayName.split(/\s+/)[0]}</span><div className="notification-wrap"><button className="icon-button notification-button" aria-label={unreadCount ? `${unreadCount} unread notifications` : "Notifications"} aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={19} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}</button>{notificationsOpen && <div className="notification-panel" role="region" aria-label="Notifications"><div className="notification-heading"><strong>Notifications</strong><button type="button" className="panel-close" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><X size={16} /></button></div>{notifications.length === 0 ? <p className="quiet-state">You’re all caught up.</p> : notifications.map((item) => <button key={item.id} type="button" className={item.read ? "notification-item read" : "notification-item"} onClick={() => markRead(item)}><b>{item.title}</b><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>)}</div>}</div></div>
+      </header>
+      <div className="page-content"><Outlet /></div>
+    </main>
+  </div>;
 }

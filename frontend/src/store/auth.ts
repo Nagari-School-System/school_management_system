@@ -6,7 +6,7 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   setSession: (user: AuthenticatedUser, accessToken: string, refreshToken: string) => void;
-  setAccessToken: (accessToken: string) => void;
+  setTokens: (accessToken: string, refreshToken?: string) => void;
   logout: () => void;
 }
 
@@ -14,12 +14,33 @@ function toSession(user: AuthenticatedUser): UserSession {
   return { username: user.username, displayName: user.full_name, role: user.role as Role };
 }
 
-const storedUser = localStorage.getItem("school_user");
+function readStoredSession(): UserSession | null {
+  try {
+    const value = localStorage.getItem("school_user");
+    if (!value) return null;
+    const user = JSON.parse(value) as Partial<UserSession>;
+    const roles: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"];
+    if (typeof user.username !== "string" || typeof user.displayName !== "string" || !roles.includes(user.role as Role)) {
+      localStorage.removeItem("school_user");
+      localStorage.removeItem("school_access_token");
+      localStorage.removeItem("school_refresh_token");
+      return null;
+    }
+    return user as UserSession;
+  } catch {
+    localStorage.removeItem("school_user");
+    localStorage.removeItem("school_access_token");
+    localStorage.removeItem("school_refresh_token");
+    return null;
+  }
+}
+
+const storedUser = readStoredSession();
 const storedAccessToken = localStorage.getItem("school_access_token");
 const storedRefreshToken = localStorage.getItem("school_refresh_token");
 
 export const useAuthStore = create<AuthState>((set) => ({
-  user: storedUser ? (JSON.parse(storedUser) as UserSession) : null,
+  user: storedUser,
   accessToken: storedAccessToken,
   refreshToken: storedRefreshToken,
   setSession: (user, accessToken, refreshToken) => {
@@ -29,9 +50,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem("school_refresh_token", refreshToken);
     set({ user: session, accessToken, refreshToken });
   },
-  setAccessToken: (accessToken) => {
+  setTokens: (accessToken, refreshToken) => {
     localStorage.setItem("school_access_token", accessToken);
-    set({ accessToken });
+    if (refreshToken) localStorage.setItem("school_refresh_token", refreshToken);
+    set((state) => ({ accessToken, refreshToken: refreshToken ?? state.refreshToken }));
   },
   logout: () => {
     localStorage.removeItem("school_user");

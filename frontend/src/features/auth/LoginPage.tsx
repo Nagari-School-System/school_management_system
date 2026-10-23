@@ -1,34 +1,54 @@
-import { FormEvent, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { AlertCircle, ArrowRight, Eye, EyeOff, GraduationCap, Loader2, ShieldCheck } from "lucide-react";
+import { AxiosError } from "axios";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
-import type { TokenPair } from "../../types";
+import type { ApiError, TokenPair } from "../../types";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const setSession = useAuthStore((state) => state.setSession);
+  const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const location = useLocation();
+  const destination = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
 
-  const submit = async (event: FormEvent) => {
+  if (user) return <Navigate to="/dashboard" replace />;
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      const response = await api.post<TokenPair>("/token/", { username, password });
-      const { access, refresh, user } = response.data;
-      setSession(user, access, refresh);
-      navigate((location.state as { from?: Location } | null)?.from?.pathname ?? "/dashboard");
-    } catch {
-      setError("Incorrect username or password. Check your details and try again.");
-    } finally {
-      setSubmitting(false);
-    }
+      const response = await api.post<TokenPair>("/token/", { username: username.trim(), password });
+      setSession(response.data.user, response.data.access, response.data.refresh);
+      const returnPath = destination?.pathname?.startsWith("/") ? `${destination.pathname}${destination.search ?? ""}` : "/dashboard";
+      navigate(returnPath, { replace: true });
+    } catch (err) {
+      const status = (err as AxiosError<ApiError>).response?.status;
+      setError(status === 401 ? "That username or password doesn’t look right. Try again." : "We couldn’t reach the school portal. Check your connection and try again.");
+    } finally { setSubmitting(false); }
   };
 
-  return <div className="auth-page"><div className="auth-art"><div className="brand"><span className="brand-mark">N</span><strong>Nagari</strong></div><div className="auth-quote"><span>THE FUTURE OF</span><h1>Learning,<br /><em>together.</em></h1><p>A calm, connected workspace for every learner, teacher, and family.</p></div></div><div className="auth-form-wrap"><form className="auth-form" onSubmit={submit}><span className="eyebrow">Welcome back</span><h1>Sign in to your portal</h1><p className="muted">Use your school account to continue.</p><label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" autoComplete="username" required /></label><label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" autoComplete="current-password" required /></label><div className="form-row"><label className="checkbox"><input type="checkbox" /> Remember me</label><a href="#">Forgot password?</a></div>{error && <div className="alert error"><AlertCircle size={18} />{error}</div>}<button className="primary-button" type="submit" disabled={submitting}>{submitting ? <><Loader2 size={17} className="spin" /> Signing in…</> : <>Sign in <span>→</span></>}</button></form></div></div>;
+  return <main className="auth-page">
+    <section className="auth-showcase">
+      <Link className="brand auth-brand" to="/login"><span className="brand-mark">N</span><span><strong>Nagari</strong><small>School portal</small></span></Link>
+      <div className="auth-showcase-content"><span className="auth-kicker"><GraduationCap size={16} /> THE NAGARI COMMUNITY</span><h1>Every school day, a little more connected.</h1><p>A thoughtful place for learners, families, teachers and the people who support them.</p><div className="auth-feature-row"><span><ShieldCheck size={16} /> Secure access</span><span><GraduationCap size={16} /> Built for learning</span></div></div>
+      <span className="auth-showcase-footer">NAGARI SCHOOL MANAGEMENT</span>
+    </section>
+    <section className="auth-panel-wrap"><form className="auth-panel" onSubmit={submit}>
+      <span className="eyebrow">Welcome back</span><h2>Sign in to Nagari</h2><p className="auth-intro">Use the account provided by your school.</p>
+      <label className="field-label" htmlFor="username">Username</label><input className="text-input" id="username" name="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" autoComplete="username" autoCapitalize="none" required />
+      <label className="field-label password-label" htmlFor="password">Password</label><div className="password-field"><input className="text-input" id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required /><button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((show) => !show)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+      {error && <div className="notice-card notice-error login-error" role="alert"><AlertCircle size={17} />{error}</div>}
+      <button className="button button-primary sign-in-button" type="submit" disabled={submitting}>{submitting ? <><Loader2 size={17} className="spin" /> Signing in…</> : <>Continue <ArrowRight size={17} /></>}</button>
+      <p className="login-help">Need help signing in? <span>Contact your school administrator.</span></p>
+      <div className="login-privacy"><ShieldCheck size={15} /><span>Your account and school information are protected.</span></div>
+    </form></section>
+  </main>;
 }

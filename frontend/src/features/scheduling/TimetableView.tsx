@@ -76,14 +76,14 @@ export function TimetableView() {
       <label>Term<select value={termId ?? ""} onChange={(e) => setTermId(Number(e.target.value))}>{terms.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.session}</option>)}</select></label>
       <label>Class<select value={classId} onChange={(e) => setClassId(e.target.value ? Number(e.target.value) : "")}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <button type="button" className="icon-button" aria-label="Refresh timetable" onClick={() => termId && loadTimetable(termId, classId)}><RefreshCcw size={16} /></button>
-      {canGenerate && <button type="button" className="primary-button" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Generating…" : "Generate timetable"}</button>}
+      {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Generating…" : "Generate timetable"}</button>}
     </div>
 
-    {error && <div className="alert error">{error}</div>}
-    {summary && <div className="alert success">Built {summary.entries_created} periods across {summary.rooms_used} room(s) in {summary.solve_time_seconds}s.{summary.difficult_subject_day_clashes > 0 && ` ${summary.difficult_subject_day_clashes} difficult-subject clash(es) could not be fully spread out.`}</div>}
+    {error && <div className="notice-card notice-error" role="alert">{error}</div>}
+    {summary && <div className="notice-card notice-success" role="status">Built {summary.entries_created} lessons across {summary.rooms_used} room(s) in {summary.solve_time_seconds}s.{summary.difficult_subject_day_clashes > 0 && ` ${summary.difficult_subject_day_clashes} difficult-subject clash(es) could not be fully spread out.`}</div>}
 
     {loading ? <p className="muted">Loading timetable…</p> : entries.length === 0 ? (
-      <div className="empty-state"><CalendarRange size={28} /><strong>No timetable yet for this term.</strong><span>{canGenerate ? "Use \u201CGenerate timetable\u201D to build one from the assigned subjects." : "Ask an administrator to generate one."}</span></div>
+      <div className="empty-panel"><CalendarRange size={28} /><h3>No timetable for this class yet</h3><p>{canGenerate ? "Generate a timetable from the assigned subjects and available periods." : "An administrator will publish the timetable here."}</p></div>
     ) : (
       <div className="timetable-scroll"><table className="timetable-table"><thead><tr><th>Period</th>{Object.values(DAY_LABELS).map((d) => <th key={d}>{d}</th>)}</tr></thead><tbody>
         {periods.map((period) => period.type !== "TEACHING" ? (
