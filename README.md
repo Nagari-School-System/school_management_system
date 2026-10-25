@@ -1,17 +1,12 @@
 # Nagari School Management System
 
-A Django REST backend and React/Vite/TypeScript frontend for school operations including attendance, academics, scheduling, examinations, finance, HR, library and transport.
+A full-stack school operations platform with a Django REST API and a React/Vite/TypeScript frontend. Modules cover attendance, academics, scheduling, examinations, finance, HR, library, and transport. JWT authentication and role-based permissions scope student and parent records across the API.
 
-## What is included
+## Scheduling workflows
 
-- JWT authentication and role-based access controls
-- Student/parent data scoping and scheduling permissions
-- Separate backend and frontend with database readiness endpoint
-- Configurable teaching periods, breaks, teacher availability, and clash-safe timetable generation
+Administrators configure teaching periods, breaks, lunch, and teacher unavailability in Django admin. Timetable generation excludes non-teaching periods and unavailable slots. Manual timetable entries enforce the same teacher assignment, availability, and clash checks.
 
-Timetable periods and breaks are configured in Django admin under **Timetable periods**. Mark a period as a short break, long break, lunch, or other non-teaching period to keep it out of generation. Add teacher unavailable periods to block specific weekday slots. Administrators can also create lessons manually under **Timetable entries**; the same assignment, availability, and clash checks apply.
-
-For Vercel, set the project root to `frontend`; its `vercel.json` provides the React route fallback required for refreshing paths such as `/login` while leaving `/api/...` requests alone. Set `VITE_API_URL` in Vercel to the deployed Django API base, including `/api`. The backend allows the production Nagari Vercel origin by default; preserve it if setting `CORS_ALLOWED_ORIGINS` in the backend environment. For online payments, set `FRONTEND_URL` to the deployed frontend and configure Paystack’s webhook URL as `https://<backend-host>/api/finance/paystack/webhook/`.
+Attendance supports the web scanner with staff JWT credentials. Trusted unattended scanner devices can use `BARCODE_SCANNER_API_KEY` in the `X-Scanner-API-Key` header; the backend also provides `/healthz` and `/readyz` endpoints for process and database status.
 
 ## Run locally
 
@@ -30,22 +25,8 @@ npm ci
 npm run dev
 ```
 
-## Verify
+The canonical source is this directory. `accounts/` and `school/` contain Django apps; `frontend/` contains the React client; `.env.example` documents configuration. Backend checks run with `python manage.py test`; frontend type checking and build commands are in its package scripts.
 
-Backend: `python manage.py test`. Frontend: `npm run typecheck` and `npm run build` from `frontend/`.
+## Deployment
 
-## Repository map
-
-The canonical repository is `school_management_system/` inside the parent folder. `accounts/` and `school/` contain Django apps; `frontend/` contains the React client. `.env.example` documents configuration variables.
-
-## Evidence and limitations
-
-The Django test suite and system checks pass against a temporary test database. Frontend TypeScript validation and Vite production build pass. `/healthz` checks liveness; `/readyz` checks database connectivity.
-
-Payment and messaging providers, production PostgreSQL, backups/restores and complete browser workflows have not been exercised. Set a unique `SECRET_KEY`, `DEBUG=False`, explicit hosts/CORS, and production database credentials before deployment. Do not use real student data in an unsecured demo.
-
-The attendance scanner endpoint accepts staff JWT credentials for the web scanner. Unattended hardware can use `BARCODE_SCANNER_API_KEY` in the `X-Scanner-API-Key` header; provision a long random value in the server environment and trusted scanner devices. Use HTTPS for scanner traffic.
-
-## License
-
-No repository license file is included. Unless the project owner adds a license, do not assume the code, data or model artifacts may be redistributed or reused. Verify third-party data and model terms separately.
+For Vercel, set the project root to `frontend` and `VITE_API_URL` to the deployed API base including `/api`. Configure `SECRET_KEY`, `DEBUG=False`, allowed hosts/CORS origins, and database credentials in the backend environment. For Paystack webhooks, set `FRONTEND_URL` and configure `https://<backend-host>/api/finance/paystack/webhook/` in Paystack.
