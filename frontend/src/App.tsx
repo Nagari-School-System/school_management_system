@@ -17,6 +17,7 @@ import { useAuthStore } from "./store/auth";
 import type { Role } from "./types";
 import "./styles.css";
 import "./visual-refresh.css";
+import "./journal.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
 const ACADEMIC_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"];

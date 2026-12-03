@@ -58,11 +58,11 @@ export function AppLayout() {
 
   const signOut = () => { logout(); navigate("/login", { replace: true }); };
 
-  return <div className="app-shell">
+  return <div className={user?.role === "STUDENT" ? "app-shell journal-shell" : "app-shell"}>
     <a className="skip-link" href="#page-content">Skip to content</a>
     {mobileNavOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
     <aside className={mobileNavOpen ? "sidebar sidebar-open" : "sidebar"} aria-label="Main navigation">
-      <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-copy"><strong>Nagari</strong><small>School portal</small></span></NavLink>
+      <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-copy"><strong>Nagari</strong><small>{user?.role === "STUDENT" ? "Student journal" : "School portal"}</small></span></NavLink>
       <div className="nav-section-label">Navigation</div>
       <nav className="sidebar-nav">{visibleLinks.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-bottom">{user?.role === "SUPER_ADMIN" && <a className="admin-console-link" href={adminUrl} target="_blank" rel="noreferrer">Admin console <ExternalLink size={15} /></a>}<div className="sidebar-footer"><span className="avatar">{displayName.trim().charAt(0).toUpperCase()}</span><span className="user-meta"><strong>{displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></span><button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><LogOut size={17} /></button></div></div>

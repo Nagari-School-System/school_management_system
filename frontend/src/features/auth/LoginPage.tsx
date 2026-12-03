@@ -38,7 +38,7 @@ export function LoginPage() {
   return <main className="auth-page editorial-auth">
     <header className="auth-header"><Link className="auth-wordmark" to="/login">Nagari<span className="wordmark-rule" aria-hidden="true" /></Link><Link to="/signup">Request access <span aria-hidden="true">↗</span></Link></header>
     <div className="auth-content">
-      <section className="auth-introduction"><span className="auth-overline">THE SCHOOL DAY, IN ORDER</span><h1>A clearer way<br />through every day.</h1><p>From the first lesson to the final notice, everything your school needs is close at hand.</p><div className="auth-intro-footer"><span>Built for the rhythm of your school.</span></div></section>
+      <section className="auth-introduction"><span className="auth-overline">NAGARI SCHOOL PORTAL</span><h1>The school day,<br />clearly kept.</h1><p>Timetables, records, notices and fees in one place for your school community.</p><div className="auth-intro-footer"><span>Student and staff access</span></div></section>
       <section className="auth-panel-wrap"><form className="auth-panel" onSubmit={submit}>
       <span className="section-kicker">WELCOME BACK</span><h2>Sign in to Nagari</h2><p className="auth-intro">Use the account provided by your school.</p>
       <label className="field-label" htmlFor="username">Username</label><input className="text-input" id="username" name="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" autoComplete="username" autoCapitalize="none" required />
