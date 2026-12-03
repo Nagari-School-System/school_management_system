@@ -37,12 +37,13 @@ export function LoginPage() {
 
   return <main className="auth-page">
     <section className="auth-showcase">
-      <Link className="brand auth-brand" to="/login"><span className="brand-mark">N</span><span><strong>Nagari</strong><small>School portal</small></span></Link>
-      <div className="auth-showcase-content"><span className="auth-kicker"><GraduationCap size={16} /> THE NAGARI COMMUNITY</span><h1>Every school day, a little more connected.</h1><p>A thoughtful place for learners, families, teachers and the people who support them.</p><div className="auth-feature-row"><span><ShieldCheck size={16} /> Secure access</span><span><GraduationCap size={16} /> Built for learning</span></div></div>
+      <Link className="brand auth-brand" to="/login"><span className="brand-mark">N</span><span className="brand-copy"><strong>Nagari</strong><small>School portal</small></span></Link>
+      <div className="auth-showcase-content"><span className="auth-kicker"><GraduationCap size={16} /> THE NAGARI COMMUNITY</span><h1>Where every school day <em>comes together.</em></h1><p>A thoughtful home for learning, planning, and the people who make it all happen.</p><div className="auth-feature-row"><span><ShieldCheck size={16} /> Private by design</span><span><GraduationCap size={16} /> Made for your school</span></div></div>
+      <div className="auth-constellation" aria-hidden="true"><div className="auth-constellation-core"><GraduationCap size={46} strokeWidth={1.4} /></div><span className="auth-orbit-word orbit-learn">Learn</span><span className="auth-orbit-word orbit-connect">Connect</span><span className="auth-orbit-word orbit-grow">Grow</span></div>
       <span className="auth-showcase-footer">NAGARI SCHOOL MANAGEMENT</span>
     </section>
     <section className="auth-panel-wrap"><form className="auth-panel" onSubmit={submit}>
-      <span className="eyebrow">Welcome back</span><h2>Sign in to Nagari</h2><p className="auth-intro">Use the account provided by your school.</p>
+      <span className="eyebrow">Your school, in one place</span><h2>Welcome back<span className="auth-title-dot">.</span></h2><p className="auth-intro">Sign in with the account provided by your school.</p>
       <label className="field-label" htmlFor="username">Username</label><input className="text-input" id="username" name="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" autoComplete="username" autoCapitalize="none" required />
       <label className="field-label password-label" htmlFor="password">Password</label><div className="password-field"><input className="text-input" id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required /><button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((show) => !show)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
       {error && <div className="notice-card notice-error login-error" role="alert"><AlertCircle size={17} />{error}</div>}

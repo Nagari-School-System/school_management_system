@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bell, CalendarDays, CreditCard, GraduationCap, Megaphone, ScanLine } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, BookOpen, CalendarDays, CreditCard, GraduationCap, Megaphone, ScanLine, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "../../store/auth";
 import { roleLabels } from "../../config/roles";
@@ -17,32 +17,40 @@ const actions: { to: string; title: string; description: string; icon: typeof Ca
 export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [updatesCount, setUpdatesCount] = useState(0);
   const [announcementState, setAnnouncementState] = useState<"loading" | "ready" | "error">("loading");
   const today = new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const firstName = user?.displayName.trim().split(/\s+/)[0] || "there";
 
   useEffect(() => {
     api.get<{ results: Announcement[] }>("/announcements/")
-      .then((response) => { setAnnouncements(response.data.results.slice(0, 3)); setAnnouncementState("ready"); })
+      .then((response) => { setAnnouncements(response.data.results.slice(0, 3)); setUpdatesCount(response.data.results.length); setAnnouncementState("ready"); })
       .catch(() => setAnnouncementState("error"));
   }, []);
 
   const visibleActions = actions.filter((action) => user && action.roles.includes(user.role));
+  const featuredAction = visibleActions.find((action) => action.to === "/scheduling") ?? visibleActions[0];
 
   return <section className="dashboard-page">
     <div className="dashboard-hero">
       <div className="dashboard-hero-copy">
-        <span className="eyebrow eyebrow-light">{today}</span>
-        <h2>Good day, {firstName}.</h2>
-        <p>Your Nagari workspace is ready. Pick up where you left off.</p>
-        <span className="role-chip">{user ? roleLabels[user.role] : "School community"}</span>
+        <span className="hero-date"><Sparkles size={14} /> {today}</span>
+        <h2>Good day,<br /><em>{firstName}.</em></h2>
+        <p>Everything for your school day, in one thoughtful place.</p>
+        <div className="hero-actions">{featuredAction && <Link className="hero-action" to={featuredAction.to}>Explore your workspace <ArrowRight size={17} /></Link>}<span className="role-chip">{user ? roleLabels[user.role] : "School community"}</span></div>
       </div>
       <div className="hero-emblem" aria-hidden="true"><span>N</span><i /><i /><i /></div>
     </div>
 
+    <div className="dashboard-pulse" aria-label="Workspace at a glance">
+      <div className="pulse-card"><span className="pulse-icon pulse-icon-mint"><BookOpen size={20} /></span><div><small>YOUR WORKSPACE</small><strong>{visibleActions.length} quick paths</strong><span>Useful tools for your role</span></div></div>
+      <div className="pulse-card"><span className="pulse-icon pulse-icon-peach"><Bell size={20} /></span><div><small>SCHOOL NEWS</small><strong>{announcementState === "ready" ? updatesCount : "—"} updates</strong><span>Messages from your school</span></div></div>
+      <div className="pulse-card"><span className="pulse-icon pulse-icon-blue"><GraduationCap size={20} /></span><div><small>YOUR ROLE</small><strong>{user ? roleLabels[user.role] : "Member"}</strong><span>A space made for you</span></div></div>
+    </div>
+
     <div className="dashboard-section-heading">
       <div><span className="eyebrow">Your workspace</span><h2>Quick actions</h2></div>
-      <span className="section-note">Shortcuts based on your role</span>
+      <span className="section-note">Choose where to go next</span>
     </div>
     <div className="action-grid">
       {visibleActions.map(({ to, title, description, icon: Icon }) => <Link className="action-card" to={to} key={to}>
