@@ -17,6 +17,7 @@ uploads/
 
 # Python environments and generated files
 .venv/
+.venv-neon/
 venv/
 __pycache__/
 *.py[cod]
@@ -32,3 +33,4 @@ build/
 
 # Collected deployment assets
 staticfiles/
+.neon
