@@ -96,14 +96,14 @@ export function DashboardPage() {
 
   return <section className="editorial-dashboard">
     <header className="editorial-heading">
-      <h2>{user?.role === "STUDENT" ? `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${firstName}` : `Welcome, ${firstName}`}</h2>
       <p>{new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date())}</p>
+      <h2>{user?.role === "STUDENT" ? `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${firstName}` : `Welcome, ${firstName}`}</h2>
     </header>
 
     {error && <div className="notice-card notice-error" role="alert">Some school information could not be loaded. Refresh to try again.</div>}
 
     {user?.role === "STUDENT" && <>
-      <div className="term-strip">{term ? <><strong>{term.name}</strong><span>{overview?.student.class}</span><span>{overview?.student.admission_number}</span></> : <span>{loading ? "Loading school information…" : "No term is available"}</span>}</div>
+      <div className="term-strip">{term ? <><div><small>Current term</small><strong>{term.name}</strong><em>Your school day, at a glance</em></div><div><small>Class</small><strong>{overview?.student.class}</strong></div><div><small>Student ID</small><strong>{overview?.student.admission_number}</strong></div></> : <span>{loading ? "Loading school information…" : "No term is available"}</span>}</div>
       <div className="editorial-grid">
         <section className="day-section">
           <div className="editorial-panel-head"><div><span className="section-kicker">01 / YOUR DAY</span><h3>Today’s timetable</h3></div><Link to="/scheduling">Full timetable <span aria-hidden="true">↗</span></Link></div>

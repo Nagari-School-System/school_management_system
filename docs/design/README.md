@@ -1,7 +1,7 @@
-# Portal design direction
+# Portal design
 
-The portal uses Nagari's established forest green and gold. Warm paper, a dark navigation rail, generous type, timetable rows, and simple rules replace the earlier grid of rounded cards.
+The [editable Figma file](https://www.figma.com/design/6CVbnVOW0CplFWrWembn4L) contains the student dashboard and sign-in designs. It uses Nagari's forest green and gold with pale green page surfaces, white elevated cards, and restrained highlights. Manrope is used for headings and DM Sans for body text.
 
-The sign-in screen pairs an editorial brand panel with a focused form. The dashboard gives the timetable the main column and places exam and fee details in a dark companion panel. Other student pages reuse the same typography, borders, and restrained colour treatment.
+The dashboard gives the day's timetable the largest card. The current term, upcoming exam, fee balance, notices, and attendance sit beside or below it. The sign-in page pairs a dark brand panel with a focused, light form card. The responsive implementation keeps the same hierarchy on smaller screens.
 
-The implementation lives in `frontend/src/visual-refresh.css`, `frontend/src/features/auth/`, and `frontend/src/features/dashboard/`. These notes describe the implemented interface; the previous generated mockups were removed because they no longer reflected it.
+The corresponding code is in `frontend/src/visual-refresh.css`, `frontend/src/features/auth/`, and `frontend/src/features/dashboard/`. The access page keeps the same type and colours and explains how school-managed accounts are issued.
