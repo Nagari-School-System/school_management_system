@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Bell, BookOpen, CalendarDays, Eye, EyeOff, Loader2 } from "lucide-react";
 import { AxiosError } from "axios";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
@@ -35,18 +35,19 @@ export function LoginPage() {
     } finally { setSubmitting(false); }
   };
 
-  return <main className="auth-page">
-    <section className="auth-showcase">
-      <Link className="brand auth-brand" to="/login"><span className="brand-mark">N</span><span className="brand-copy"><strong>Nagari</strong><small>School portal</small></span></Link>
-      <div className="auth-showcase-content"><span className="auth-kicker">SCHOOL MANAGEMENT</span><h1>Your school,<br />organised.</h1><p>Access schedules, school updates, and account records in one place.</p></div>
-    </section>
-    <section className="auth-panel-wrap"><form className="auth-panel" onSubmit={submit}>
-      <span className="eyebrow">NAGARI PORTAL</span><h2>Sign in</h2><p className="auth-intro">Use the account provided by your school.</p>
+  return <main className="auth-page editorial-auth">
+    <header className="auth-header"><Link className="auth-wordmark" to="/login">Nagari</Link><a href="#signin-help">Need help?</a></header>
+    <div className="auth-content">
+      <section className="auth-introduction"><h1>Your school day,<br />in one place.</h1><ul><li><CalendarDays size={24} /> View today’s timetable</li><li><BookOpen size={24} /> Check published results</li><li><Bell size={24} /> Read school notices</li></ul></section>
+      <section className="auth-panel-wrap"><form className="auth-panel" onSubmit={submit}>
+      <h2>Sign in</h2><p className="auth-intro">Use the account provided by your school.</p>
       <label className="field-label" htmlFor="username">Username</label><input className="text-input" id="username" name="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" autoComplete="username" autoCapitalize="none" required />
       <label className="field-label password-label" htmlFor="password">Password</label><div className="password-field"><input className="text-input" id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required /><button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((show) => !show)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
       {error && <div className="notice-card notice-error login-error" role="alert"><AlertCircle size={17} />{error}</div>}
-      <button className="button button-primary sign-in-button" type="submit" disabled={submitting}>{submitting ? <><Loader2 size={17} className="spin" /> Signing in…</> : <>Continue <ArrowRight size={17} /></>}</button>
-      <p className="login-help">Need help signing in? <span>Contact your school administrator.</span></p>
-    </form></section>
+      <button className="button button-primary sign-in-button" type="submit" disabled={submitting}>{submitting ? <><Loader2 size={17} className="spin" /> Signing in…</> : "Sign in"}</button>
+      <p className="login-help" id="signin-help">Contact your school administrator if you need access.</p>
+      </form></section>
+    </div>
+    <footer className="auth-footer">Nagari School Portal</footer>
   </main>;
 }
