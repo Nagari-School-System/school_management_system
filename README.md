@@ -20,7 +20,9 @@ School operations API and portal maintained by Nagari. Django serves the API and
 
 The student dashboard uses the authenticated student's profile for timetable, next exam, fee balance, notices, and attendance. Online checkout is disabled; recorded payments are managed by staff. This table describes the current interface, not a promise that every model has a complete workflow.
 
-The portal's visual direction and sign-in/dashboard references are in [docs/design](docs/design/README.md). The overview displays the current timetable, next exam, fee balance, notices, and attendance from the API.
+The portal's visual direction is documented in [docs/design](docs/design/README.md). The overview displays the current timetable, next exam, fee balance, notices, and attendance from the API.
+
+Signed-out visitors to protected portal routes are redirected to `/login`, and the public Nagari website links directly to that route. `/signup` explains the current access process: existing schools provision users through an administrator; new schools contact Nagari. Self-service registration and Google sign-in are not enabled yet.
 
 ## Local development
 

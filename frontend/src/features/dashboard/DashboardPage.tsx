@@ -105,27 +105,28 @@ export function DashboardPage() {
     {user?.role === "STUDENT" && <>
       <div className="term-strip">{term ? <><strong>{term.name}</strong><span>{overview?.student.class}</span><span>{overview?.student.admission_number}</span></> : <span>{loading ? "Loading school information…" : "No term is available"}</span>}</div>
       <div className="editorial-grid">
-        <section className="editorial-panel timetable-panel">
-          <div className="editorial-panel-head"><h3>Today’s timetable</h3><Link to="/scheduling">Full timetable</Link></div>
-          {todayLessons.length ? <div className="editorial-table-scroll"><table className="editorial-table"><thead><tr><th>Time</th><th>Subject</th><th className="desktop-table-cell">Room</th><th className="desktop-table-cell">Teacher</th></tr></thead><tbody>{todayLessons.map((lesson) => <tr key={lesson.id}><td>{lesson.start.slice(0, 5)}–{lesson.end.slice(0, 5)}</td><td><strong>{lesson.subject}</strong><small className="mobile-lesson-detail">{lesson.room ?? "Room pending"} · {lesson.teacher}</small></td><td className="desktop-table-cell">{lesson.room ?? "—"}</td><td className="desktop-table-cell">{lesson.teacher}</td></tr>)}</tbody></table></div> : <p className="editorial-empty">{loading ? "Loading timetable…" : "No lessons scheduled for today."}</p>}
+        <section className="day-section">
+          <div className="editorial-panel-head"><div><span className="section-kicker">01 / YOUR DAY</span><h3>Today’s timetable</h3></div><Link to="/scheduling">Full timetable <span aria-hidden="true">↗</span></Link></div>
+          {todayLessons.length ? <ol className="day-timeline">{todayLessons.map((lesson) => <li key={lesson.id}><span className="lesson-time">{lesson.start.slice(0, 5)}<small>{lesson.end.slice(0, 5)}</small></span><span className="lesson-detail"><strong>{lesson.subject}</strong><small>{lesson.room ?? "Room pending"} <span aria-hidden="true">·</span> {lesson.teacher}</small></span></li>)}</ol> : <p className="editorial-empty">{loading ? "Loading timetable…" : "No lessons scheduled for today."}</p>}
+          <p className="day-footnote">{todayLessons.length} {todayLessons.length === 1 ? "lesson" : "lessons"} on today’s schedule</p>
         </section>
         <div className="editorial-side">
           <section className="editorial-panel">
-            <div className="editorial-panel-head"><h3>Next exam</h3><Link to="/scheduling">Exam details</Link></div>
+            <div className="editorial-panel-head"><div><span className="section-kicker">02 / COMING UP</span><h3>Next exam</h3></div><Link to="/scheduling">Details ↗</Link></div>
             {paper ? <dl className="fact-list"><div><dt>Subject</dt><dd>{paper.subject}</dd></div><div><dt>Date</dt><dd>{dateLabel(paper.exam_date)}</dd></div><div><dt>Room</dt><dd>{paper.room}</dd></div><div><dt>Seat</dt><dd>{seat ?? "Pending"}</dd></div></dl> : <p className="editorial-empty">{loading ? "Loading exams…" : "No upcoming exam is scheduled."}</p>}
           </section>
           <section className="editorial-panel">
-            <div className="editorial-panel-head"><h3>Fee balance</h3><Link to="/finance">View invoices</Link></div>
+            <div className="editorial-panel-head"><div><span className="section-kicker">03 / ACCOUNT</span><h3>Fee balance</h3></div><Link to="/finance">Invoices ↗</Link></div>
             <strong className="balance-value">{loading ? "—" : currency(balance)}</strong>
             <p className="balance-note">{nextDue ? `Next due ${dateLabel(nextDue)}` : "No outstanding invoice due date"}</p>
           </section>
         </div>
         <section className="editorial-panel notices-panel">
-          <div className="editorial-panel-head"><h3>Latest notices</h3><Link to="/announcements">All notices</Link></div>
+          <div className="editorial-panel-head"><div><span className="section-kicker">04 / SCHOOL BULLETIN</span><h3>Latest notices</h3></div><Link to="/announcements">All notices ↗</Link></div>
           {announcements.length ? announcements.map((item) => <article key={item.id} className="notice-row"><strong>{item.title}</strong><p>{item.body}</p></article>) : <p className="editorial-empty">{loading ? "Loading notices…" : "No notices have been published."}</p>}
         </section>
         <section className="editorial-panel attendance-panel">
-          <div className="editorial-panel-head"><h3>Attendance</h3><Link to="/my-records">My records</Link></div>
+          <div className="editorial-panel-head"><div><span className="section-kicker">05 / THIS TERM</span><h3>Attendance</h3></div><Link to="/my-records">My records ↗</Link></div>
           <div className="attendance-number">{attendanceRate === null ? "—" : `${attendanceRate}%`}</div>
           <p>{attended} of {attendanceTotal} recorded school days</p>
           <div className="attendance-track" role="progressbar" aria-label="Attendance rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={attendanceRate ?? 0}><span style={{ width: `${attendanceRate ?? 0}%` }} /></div>

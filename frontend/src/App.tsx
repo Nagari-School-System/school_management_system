@@ -5,6 +5,7 @@ import { ArrowLeft, Home } from "lucide-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
 import { LoginPage } from "./features/auth/LoginPage";
+import { AccessPage } from "./features/auth/AccessPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { StudentRecordsPage } from "./features/dashboard/StudentRecordsPage";
 import { ScannerPage } from "./features/attendance/ScannerPage";
@@ -42,6 +43,7 @@ export function App() {
   useSessionExpiryHandler();
   return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/signup" element={<AccessPage />} />
     <Route path="/" element={<Navigate to="/dashboard" replace />} />
     <Route element={<ProtectedRoute />}><Route element={<AppLayout />}>
       <Route path="/dashboard" element={<DashboardPage />} />

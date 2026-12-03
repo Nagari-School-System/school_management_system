@@ -200,3 +200,122 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .student-summary { grid-template-columns: 1fr 1fr; }
   .student-summary > div:last-child { grid-column: 1 / -1; border-top: 1px solid var(--line); border-left: 0; }
 }
+
+/* Nagari brand system: forest, warm paper, and a restrained gold rule. */
+:root { --page: #f8f8f4; --green: #176747; --green-dark: #071f1a; --gold: #c89c2d; --line: #d9dfd8; }
+html, body { background: var(--page); }
+.sidebar { color: #f4f5ed; background: #071f1a; border-right: 0; }
+.brand { color: #f4f5ed; border-bottom-color: #ffffff2a; }
+.brand-copy strong { color: #fff; }
+.brand-copy small { color: #adc4b7; }
+.nav-section-label { color: #9cb7a9; }
+.nav-item { color: #d1ded5; }
+.nav-item svg { color: #94b2a0; }
+.nav-item:hover { color: white; background: #ffffff13; }
+.nav-item.active { color: #fff; border-color: var(--gold); background: #ffffff17; }
+.nav-item.active svg { color: #e5c46c; }
+.sidebar-footer { border-top-color: #ffffff2a; }
+.user-meta strong { color: white; }
+.user-meta small, .logout-button { color: #a8c2b2; }
+.avatar { color: #071f1a; background: #e6c763; }
+.admin-console-link { color: #e6c763; }
+.admin-console-link:hover { background: #ffffff13; }
+.topbar { background: var(--page); }
+.page-content { max-width: 1450px; }
+.editorial-heading { padding: 15px 0 5px; }
+.editorial-heading h2 { font-size: clamp(35px, 3.6vw, 52px); }
+.editorial-heading p { color: #5b6d60; }
+.term-strip { min-height: 43px; border-left-color: var(--gold); background: #e8eee7; }
+.editorial-grid { grid-template-columns: minmax(0, 1.48fr) minmax(310px, .82fr); gap: 34px 42px; align-items: start; }
+.section-kicker { display: block; margin-bottom: 11px; color: #9a7222; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+.editorial-panel-head { align-items: end; margin-bottom: 20px; }
+.editorial-panel-head h3, .day-section h3 { font-size: 24px; }
+.editorial-panel-head a { color: #1b6648; }
+.day-section { min-width: 0; padding: 5px 0 0; }
+.day-timeline { margin: 0; padding: 0; list-style: none; border-top: 1px solid #cbd6ce; }
+.day-timeline li { display: grid; grid-template-columns: 132px 1fr; gap: 22px; min-height: 87px; align-items: center; padding: 15px 0; border-bottom: 1px solid #dce3dc; }
+.lesson-time { color: #122e21; font-family: "Manrope", sans-serif; font-size: 17px; font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.lesson-time small { display: block; margin-top: 3px; color: #738477; font-family: "DM Sans", sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.lesson-detail { display: block; border-left: 2px solid var(--gold); padding-left: 20px; }
+.lesson-detail strong { display: block; color: #15281b; font-size: 17px; }
+.lesson-detail small { display: block; margin-top: 5px; color: #647568; font-size: 12px; }
+.day-footnote { margin: 14px 0 0; color: #758176; font-size: 12px; }
+.editorial-side { display: block; padding: 26px 28px; background: #0a3328; }
+.editorial-side .editorial-panel { min-height: 0; padding: 0; border: 0; background: transparent; }
+.editorial-side .editorial-panel + .editorial-panel { margin-top: 26px; padding-top: 25px; border-top: 1px solid #ffffff36; }
+.editorial-side .section-kicker { color: #e2bd61; }
+.editorial-side h3, .editorial-side .fact-list dd, .editorial-side .balance-value { color: #f7f7f0; }
+.editorial-side .editorial-panel-head { margin-bottom: 18px; }
+.editorial-side .editorial-panel-head a { color: #e7c56d; }
+.editorial-side .fact-list dt, .editorial-side .balance-note { color: #b8d0c1; }
+.editorial-side .fact-list > div { padding: 4px 0; }
+.editorial-side .balance-value { margin-top: 0; font-size: 43px; }
+.notices-panel, .attendance-panel { padding: 24px 0 0; border: 0; border-top: 2px solid #123d2d; border-radius: 0; background: transparent; }
+.notices-panel .notice-row { padding: 17px 0; }
+.attendance-number { margin-top: 12px; font-size: 48px; }
+.attendance-track { height: 5px; background: #d5dfd5; }
+.attendance-track span { background: #a77d1f; }
+.staff-grid .editorial-panel { padding: 24px; border: 1px solid var(--line); }
+
+/* Account entry shares the visual language of the public Nagari site. */
+.editorial-auth { background: #f8f8f4; }
+.auth-header { position: relative; z-index: 1; min-height: 76px; background: #f8f8f4; }
+.auth-wordmark { display: inline-flex; align-items: center; gap: 12px; }
+.wordmark-rule { display: inline-block; width: 28px; height: 3px; background: var(--gold); transform: rotate(-53deg); }
+.auth-content { width: 100%; max-width: none; grid-template-columns: 1fr 1fr; gap: 0; align-items: stretch; padding: 0; }
+.auth-introduction { display: flex; min-height: calc(100vh - 76px); flex-direction: column; justify-content: center; padding: clamp(45px, 7vw, 115px); color: #fff; background: #071f1a; }
+.auth-overline { color: #e2bd61; font-size: 11px; font-weight: 800; letter-spacing: .2em; }
+.auth-introduction h1 { margin: 35px 0 20px; color: #fff; font-size: clamp(49px, 5vw, 78px); line-height: 1.07; }
+.auth-introduction h1 em { color: #e3be60; font-family: Georgia, serif; font-weight: 400; }
+.auth-introduction > p { max-width: 470px; margin: 0; color: #c0d6c8; font-size: 17px; line-height: 1.7; }
+.auth-intro-footer { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 80px; padding-top: 20px; border-top: 1px solid #ffffff30; color: #aec8b8; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.editorial-auth .auth-panel-wrap { display: grid; place-items: center; padding: 48px; background: #f8f8f4; }
+.editorial-auth .auth-panel { max-width: 440px; padding: 0; border: 0; background: transparent; }
+.editorial-auth .auth-panel h2 { font-size: 36px; }
+.editorial-auth .auth-intro { margin-bottom: 35px; }
+.editorial-auth .text-input { border-radius: 2px; }
+.editorial-auth .sign-in-button { border-radius: 2px; background: #0a3328; }
+.editorial-auth .login-help { padding-top: 20px; border-top: 1px solid var(--line); }
+.editorial-auth .login-help a { color: #125d3d; font-weight: 700; }
+.editorial-auth .auth-footer { display: none; }
+.access-page { min-height: 100vh; background: #f8f8f4; }
+.access-content { max-width: 1000px; margin: auto; padding: clamp(60px, 9vw, 130px) 28px; }
+.access-content h1 { max-width: 690px; margin: 0; color: #14211b; font-family: "Manrope", sans-serif; font-size: clamp(42px, 6vw, 72px); letter-spacing: -.065em; line-height: 1.1; }
+.access-content > p { max-width: 625px; margin: 25px 0 65px; color: #566d5e; font-size: 17px; line-height: 1.7; }
+.access-options { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid #0a3328; }
+.access-options section { padding: 27px 32px 28px 0; }
+.access-options section + section { padding-left: 32px; border-left: 1px solid var(--line); }
+.access-options section > span { color: #a77d1f; font-size: 12px; font-weight: 800; }
+.access-options h2 { margin: 24px 0 9px; font-family: "Manrope", sans-serif; font-size: 22px; letter-spacing: -.04em; }
+.access-options p { min-height: 58px; color: #5c7062; line-height: 1.6; }
+.access-options a { color: #145e40; font-weight: 800; }
+@media (max-width: 900px) {
+  .editorial-grid { grid-template-columns: 1fr; }
+  .editorial-side { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .editorial-side .editorial-panel + .editorial-panel { margin: 0; padding: 0 0 0 26px; border-top: 0; border-left: 1px solid #ffffff36; }
+  .auth-content { grid-template-columns: 1fr; }
+  .auth-introduction { min-height: 0; padding: 55px 36px; }
+  .auth-introduction h1 { margin: 22px 0 15px; font-size: 48px; }
+  .auth-intro-footer { margin-top: 35px; }
+}
+@media (max-width: 600px) {
+  .page-content { padding-top: 22px; }
+  .editorial-heading h2 { font-size: 34px; }
+  .editorial-grid { gap: 30px; }
+  .day-timeline li { grid-template-columns: 87px 1fr; gap: 12px; }
+  .lesson-time { font-size: 14px; }
+  .lesson-detail { padding-left: 12px; }
+  .lesson-detail strong { font-size: 15px; }
+  .editorial-side { display: block; padding: 23px; }
+  .editorial-side .editorial-panel + .editorial-panel { margin-top: 25px; padding: 25px 0 0; border-top: 1px solid #ffffff36; border-left: 0; }
+  .auth-header { min-height: 70px; }
+  .auth-introduction { padding: 45px 25px; }
+  .auth-introduction { padding-top: 27px; padding-bottom: 27px; }
+  .auth-introduction h1 { margin: 13px 0 0; font-size: 34px; }
+  .auth-introduction > p, .auth-intro-footer { display: none; }
+  .editorial-auth .auth-panel-wrap { padding: 36px 25px 65px; }
+  .access-content { padding: 70px 24px; }
+  .access-options { grid-template-columns: 1fr; }
+  .access-options section + section { padding: 24px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+  .access-options p { min-height: 0; }
+}
