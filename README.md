@@ -36,6 +36,7 @@ the `nagari-school-portal` Neon project. Its Render build command installs
 `requirements.txt`, collects static files, then runs Django migrations with the
 direct `DATABASE_URL_UNPOOLED` connection. At runtime, `DATABASE_URL` uses the
 pooled connection. Keep both URLs and `SECRET_KEY` in Render environment
-settings, never in Git. Set the Vercel project's `VITE_API_URL` to
-`https://school-portal-api-prod.onrender.com/api` and redeploy after transfer.
+settings, never in Git. The production portal is
+`https://nagari-portal.vercel.app`; set its Vercel `VITE_API_URL` to
+`https://school-portal-api-prod.onrender.com/api`.
 Configure Paystack under the Nagari account before enabling payments.

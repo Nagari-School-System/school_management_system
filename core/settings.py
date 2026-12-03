@@ -74,7 +74,7 @@ CORS_ALLOWED_ORIGINS = [
 ]
 # The production frontend uses this fixed Vercel origin. Keep it allowed even
 # when deployment-specific origins are supplied through the environment.
-NAGARI_FRONTEND_ORIGIN = "https://school-management-system-ten-ruby.vercel.app"
+NAGARI_FRONTEND_ORIGIN = "https://nagari-portal.vercel.app"
 if NAGARI_FRONTEND_ORIGIN not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(NAGARI_FRONTEND_ORIGIN)
 FRONTEND_URL = os.getenv("FRONTEND_URL", "").rstrip("/")

@@ -22,7 +22,7 @@ from .services import (
 
 class FrontendCorsTests(TestCase):
     def test_production_frontend_can_preflight_api_requests(self):
-        origin = "https://school-management-system-ten-ruby.vercel.app"
+        origin = "https://nagari-portal.vercel.app"
         self.assertIn(origin, settings.CORS_ALLOWED_ORIGINS)
         response = self.client.options(
             "/api/token/",
