@@ -17,13 +17,17 @@ from .models import (
     AttendanceRecord,
     ExamCandidate,
     ExamPaper,
+    Grade,
     Invoice,
+    LibraryLoan,
     Notification,
     Room,
+    ReportCard,
     SchoolClass,
     StaffProfile,
     Subject,
     StudentProfile,
+    StudentTransport,
     Term,
     TimetableEntry,
     TimetablePeriod,
@@ -200,6 +204,12 @@ def student_portal_api(request, student_id):
     if not _can_view_student(request.user, student):
         return JsonResponse({"error": "You cannot view this student's portal."}, status=403)
     attendance = AttendanceRecord.objects.filter(student=student)
+    published_terms = ReportCard.objects.filter(student=student, published=True).values("term_id")
+    grades = Grade.objects.filter(student=student, assessment__term_id__in=published_terms).select_related(
+        "assessment__subject", "assessment__term"
+    ).order_by("assessment__subject__name")
+    loans = LibraryLoan.objects.filter(borrower=student.user).select_related("book").order_by("-borrowed_at")[:10]
+    transport = StudentTransport.objects.filter(student=student, active=True).select_related("route").first()
     return JsonResponse(
         {
             "student": {
@@ -217,6 +227,21 @@ def student_portal_api(request, student_id):
             "invoices": list(
                 Invoice.objects.filter(student=student).values("number", "total", "status", "due_date")
             ),
+            "grades": [
+                {
+                    "subject": grade.assessment.subject.name,
+                    "assessment": grade.assessment.title,
+                    "score": str(grade.score),
+                    "max_score": str(grade.assessment.max_score),
+                    "term": str(grade.assessment.term),
+                }
+                for grade in grades
+            ],
+            "library_loans": [
+                {"title": loan.book.title, "due_date": loan.due_date.isoformat(), "status": loan.status}
+                for loan in loans
+            ],
+            "transport": {"route": transport.route.name, "pickup_stop": transport.pickup_stop} if transport else None,
         }
     )
 

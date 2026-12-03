@@ -1,80 +1,62 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Bell, BookOpen, CalendarDays, CreditCard, GraduationCap, Megaphone, ScanLine, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, CreditCard, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "../../store/auth";
 import { roleLabels } from "../../config/roles";
 import { api } from "../../services/api";
-import type { Announcement, Role } from "../../types";
+import type { Announcement, AuthenticatedUser } from "../../types";
 
-const actions: { to: string; title: string; description: string; icon: typeof CalendarDays; roles: Role[] }[] = [
-  { to: "/attendance/scanner", title: "Record attendance", description: "Verify a student or staff ID at the gate.", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
-  { to: "/academics", title: "Enter grades", description: "Open your assigned assessment rosters.", icon: GraduationCap, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
-  { to: "/scheduling", title: "View schedule", description: "Check class timetables and exam seating.", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
-  { to: "/finance", title: "Review fees", description: "See invoices and outstanding balances.", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"] },
-  { to: "/announcements", title: "School updates", description: "Read messages for your school community.", icon: Megaphone, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
+interface StudentOverview {
+  student: { name: string; admission_number: string; class: string };
+  attendance: { present: number; absent: number; late: number; excused: number };
+  invoices: { number: string; total: string; status: string }[];
+}
+
+const links = [
+  { to: "/my-records", title: "My records", description: "Attendance, results, library & transport", icon: BookOpen, roles: ["STUDENT"] },
+  { to: "/scheduling", title: "Timetable & exams", description: "Lessons and exam seating", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
+  { to: "/finance", title: "Fees & invoices", description: "Issued and recorded payments", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"] },
+  { to: "/announcements", title: "Announcements", description: "Published school notices", icon: Megaphone, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
 ];
 
 export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [updatesCount, setUpdatesCount] = useState(0);
-  const [announcementState, setAnnouncementState] = useState<"loading" | "ready" | "error">("loading");
-  const today = new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
-  const firstName = user?.displayName.trim().split(/\s+/)[0] || "there";
+  const [overview, setOverview] = useState<StudentOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    api.get<{ results: Announcement[] }>("/announcements/")
-      .then((response) => { setAnnouncements(response.data.results.slice(0, 3)); setUpdatesCount(response.data.results.length); setAnnouncementState("ready"); })
-      .catch(() => setAnnouncementState("error"));
-  }, []);
+    setLoading(true);
+    const requests: Promise<unknown>[] = [api.get<{ results: Announcement[] }>("/announcements/").then(({ data }) => setAnnouncements(data.results.slice(0, 3)))];
+    if (user?.role === "STUDENT") {
+      requests.push((user.profileId ? Promise.resolve(user.profileId) : api.get<AuthenticatedUser>("/auth/me/").then(({ data }) => data.profile_id))
+        .then((profileId) => profileId ? api.get<StudentOverview>(`/students/${profileId}/portal/`).then(({ data }) => setOverview(data)) : undefined));
+    }
+    Promise.all(requests).catch(() => setError(true)).finally(() => setLoading(false));
+  }, [user?.role, user?.profileId]);
 
-  const visibleActions = actions.filter((action) => user && action.roles.includes(user.role));
-  const featuredAction = visibleActions.find((action) => action.to === "/scheduling") ?? visibleActions[0];
+  const date = new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  const firstName = user?.displayName.trim().split(/\s+/)[0] || "there";
+  const attendanceTotal = overview ? Object.values(overview.attendance).reduce((sum, count) => sum + count, 0) : 0;
 
-  return <section className="dashboard-page">
-    <div className="dashboard-hero">
-      <div className="dashboard-hero-copy">
-        <span className="hero-date"><Sparkles size={14} /> {today}</span>
-        <h2>Good day,<br /><em>{firstName}.</em></h2>
-        <p>Everything for your school day, in one thoughtful place.</p>
-        <div className="hero-actions">{featuredAction && <Link className="hero-action" to={featuredAction.to}>Explore your workspace <ArrowRight size={17} /></Link>}<span className="role-chip">{user ? roleLabels[user.role] : "School community"}</span></div>
-      </div>
-      <div className="hero-emblem" aria-hidden="true"><span>N</span><i /><i /><i /></div>
-    </div>
+  return <section className="dashboard-page clean-dashboard">
+    <header className="dashboard-heading"><div><p className="dashboard-date">{date}</p><h2>Welcome, {firstName}</h2><p>{overview ? `${overview.student.class} · ${overview.student.admission_number}` : user ? roleLabels[user.role] : "School portal"}</p></div></header>
 
-    <div className="dashboard-pulse" aria-label="Workspace at a glance">
-      <div className="pulse-card"><span className="pulse-icon pulse-icon-mint"><BookOpen size={20} /></span><div><small>YOUR WORKSPACE</small><strong>{visibleActions.length} quick paths</strong><span>Useful tools for your role</span></div></div>
-      <div className="pulse-card"><span className="pulse-icon pulse-icon-peach"><Bell size={20} /></span><div><small>SCHOOL NEWS</small><strong>{announcementState === "ready" ? updatesCount : "—"} updates</strong><span>Messages from your school</span></div></div>
-      <div className="pulse-card"><span className="pulse-icon pulse-icon-blue"><GraduationCap size={20} /></span><div><small>YOUR ROLE</small><strong>{user ? roleLabels[user.role] : "Member"}</strong><span>A space made for you</span></div></div>
-    </div>
+    {user?.role === "STUDENT" && <div className="student-summary" aria-label="Student summary">
+      <div><span>Class</span><strong>{overview?.student.class ?? (loading ? "Loading…" : "—")}</strong></div>
+      <div><span>Days present</span><strong>{overview ? `${overview.attendance.present} / ${attendanceTotal}` : (loading ? "Loading…" : "—")}</strong></div>
+      <div><span>Invoices</span><strong>{overview?.invoices.length ?? (loading ? "Loading…" : "—")}</strong></div>
+    </div>}
+    {error && <p className="notice-card notice-error" role="alert">Some school information could not be loaded. Refresh this page to try again.</p>}
 
-    <div className="dashboard-section-heading">
-      <div><span className="eyebrow">Your workspace</span><h2>Quick actions</h2></div>
-      <span className="section-note">Choose where to go next</span>
-    </div>
-    <div className="action-grid">
-      {visibleActions.map(({ to, title, description, icon: Icon }) => <Link className="action-card" to={to} key={to}>
-        <span className="action-icon"><Icon size={20} /></span>
-        <span className="action-copy"><strong>{title}</strong><small>{description}</small></span>
-        <ArrowUpRight className="action-arrow" size={17} />
-      </Link>)}
-    </div>
-
-    <div className="dashboard-bottom-grid">
-      <section className="surface-card announcement-preview">
-        <div className="section-title-row"><div><span className="eyebrow">Stay in the loop</span><h3>Latest updates</h3></div><Link className="subtle-link" to="/announcements">All updates <ArrowUpRight size={15} /></Link></div>
-        {announcementState === "loading" && <p className="quiet-state">Loading school updates…</p>}
-        {announcementState === "error" && <p className="quiet-state">School updates are unavailable right now.</p>}
-        {announcementState === "ready" && announcements.length === 0 && <p className="quiet-state">No new updates have been posted.</p>}
-        {announcements.map((item) => <article className="announcement-row" key={item.id}><span className="announcement-dot"><Bell size={15} /></span><div><strong>{item.title}</strong><p>{item.body}</p></div></article>)}
+    <div className="dashboard-main-grid">
+      <section className="surface-card clean-updates"><div className="section-title-row"><h3>Latest announcements</h3><Link className="subtle-link" to="/announcements">View all <ArrowUpRight size={15} /></Link></div>
+        {loading && <p className="quiet-state">Loading announcements…</p>}
+        {!loading && announcements.length === 0 && <p className="quiet-state">No announcements have been published.</p>}
+        {announcements.map((item) => <article className="clean-announcement" key={item.id}><strong>{item.title}</strong><p>{item.body}</p></article>)}
       </section>
-      <aside className="surface-card help-card">
-        <span className="help-mark"><GraduationCap size={22} /></span>
-        <span className="eyebrow">Nagari school portal</span>
-        <h3>One place for the school day.</h3>
-        <p>Schedules, learning updates, attendance and fees stay together in a clear, secure workspace.</p>
-        <Link to="/announcements" className="subtle-link">See what’s new <ArrowUpRight size={15} /></Link>
-      </aside>
+      <section className="surface-card clean-links"><h3>Go to</h3>{links.filter((link) => user && link.roles.includes(user.role)).map(({ to, title, description, icon: Icon }) => <Link to={to} key={to}><Icon size={18} /><span><strong>{title}</strong><small>{description}</small></span><ArrowUpRight size={16} /></Link>)}</section>
     </div>
   </section>;
 }

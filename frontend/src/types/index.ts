@@ -25,6 +25,7 @@ export interface UserSession {
   username: string;
   displayName: string;
   role: Role;
+  profileId?: number | null;
   token?: string;
 }
 

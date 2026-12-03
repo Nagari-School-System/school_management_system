@@ -6,6 +6,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
 import { LoginPage } from "./features/auth/LoginPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { StudentRecordsPage } from "./features/dashboard/StudentRecordsPage";
 import { ScannerPage } from "./features/attendance/ScannerPage";
 import { SchedulingPage } from "./features/scheduling/SchedulingPage";
 import { AcademicsPage } from "./features/academics/AcademicsPage";
@@ -44,6 +45,7 @@ export function App() {
     <Route path="/" element={<Navigate to="/dashboard" replace />} />
     <Route element={<ProtectedRoute />}><Route element={<AppLayout />}>
       <Route path="/dashboard" element={<DashboardPage />} />
+      <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}><Route path="/my-records" element={<StudentRecordsPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={ACADEMIC_ROLES} />}><Route path="/academics" element={<AcademicsPage />} /></Route>
       <Route path="/scheduling" element={<SchedulingPage />} />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BookOpen, CalendarDays, CreditCard, ExternalLink, LayoutDashboard, LogOut, Megaphone, Menu, ScanLine, Sparkles, X } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, CreditCard, ExternalLink, LayoutDashboard, LogOut, Megaphone, Menu, ScanLine, X } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabels } from "../config/roles";
 import { api } from "../services/api";
@@ -9,6 +9,7 @@ import type { Role } from "../types";
 interface NotificationItem { id: number; title: string; body: string; created_at: string; read: boolean }
 const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
+  { to: "/my-records", label: "My records", icon: BookOpen, roles: ["STUDENT"] },
   { to: "/attendance/scanner", label: "Attendance", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
   { to: "/academics", label: "Academics", icon: BookOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
   { to: "/scheduling", label: "Schedule & exams", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
@@ -64,7 +65,7 @@ export function AppLayout() {
       <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-mark">N</span><span className="brand-copy"><strong>Nagari</strong><small>School portal</small></span></NavLink>
       <div className="nav-section-label">Workspace</div>
       <nav className="sidebar-nav">{visibleLinks.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
-      <div className="sidebar-bottom">{user?.role === "SUPER_ADMIN" && <a className="admin-console-link" href={adminUrl} target="_blank" rel="noreferrer">Admin console <ExternalLink size={15} /></a>}<div className="sidebar-note"><Sparkles size={18} /><span>Good things grow<br />together at Nagari.</span></div><div className="sidebar-footer"><span className="avatar">{displayName.trim().charAt(0).toUpperCase()}</span><span className="user-meta"><strong>{displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></span><button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><LogOut size={17} /></button></div><p className="sidebar-caption">A better school day, together.</p></div>
+      <div className="sidebar-bottom">{user?.role === "SUPER_ADMIN" && <a className="admin-console-link" href={adminUrl} target="_blank" rel="noreferrer">Admin console <ExternalLink size={15} /></a>}<div className="sidebar-footer"><span className="avatar">{displayName.trim().charAt(0).toUpperCase()}</span><span className="user-meta"><strong>{displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></span><button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><LogOut size={17} /></button></div></div>
     </aside>
 
     <main className="main-content">

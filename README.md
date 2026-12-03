@@ -1,44 +1,66 @@
-# Nagari School Management System
+# Nagari School Portal
 
-A full-stack school operations platform with a Django REST API and a React/Vite/TypeScript frontend. Modules cover attendance, academics, scheduling, examinations, finance, HR, library, and transport. JWT authentication and role-based permissions scope student and parent records across the API.
+School operations API and portal maintained by Nagari. Django serves the API and admin console; React, TypeScript, and Vite serve the browser portal.
 
-## Scheduling workflows
+- Portal: [nagari-portal.vercel.app](https://nagari-portal.vercel.app)
+- API: [school-portal-api-prod.onrender.com](https://school-portal-api-prod.onrender.com/healthz)
+- Database: Nagari-owned Neon Postgres
 
-Administrators configure teaching periods, breaks, lunch, and teacher unavailability in Django admin. Timetable generation excludes non-teaching periods and unavailable slots. Manual timetable entries enforce the same teacher assignment, availability, and clash checks.
+## Available workflows
 
-Attendance supports the web scanner with staff JWT credentials. Trusted unattended scanner devices can use `BARCODE_SCANNER_API_KEY` in the `X-Scanner-API-Key` header; the backend also provides `/healthz` and `/readyz` endpoints for process and database status.
+| Area | Staff / admin | Student portal |
+| --- | --- | --- |
+| Attendance | Scanner and records | Attendance summary |
+| Academics | Assessments and grade entry | Published results in My records |
+| Scheduling | Timetable generation and exam seating | Timetable and own exam seat |
+| Finance | Invoices and recorded payments | Own invoices and balances |
+| Communications | Published announcements and notifications | Own updates and notifications |
+| Library and transport | Django admin records | Own loan and route in My records |
+| HR and inventory | Django models and admin records | Staff-only; no student pages |
 
-## Run locally
+The student dashboard uses the authenticated student's profile for class, attendance, and invoice count. Online checkout is disabled; recorded payments are managed by staff. This table describes the current interface, not a promise that every model has a complete workflow.
+
+## Local development
+
+Use Python and Node.js versions compatible with `requirements.txt` and `frontend/package-lock.json`.
 
 ```sh
-# Backend, from school_management_system/
 python -m venv .venv
-# Activate .venv, then:
+# Activate it, then:
 python -m pip install -r requirements.txt
+cp .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
+```
 
-# Frontend, in a second terminal
+In another terminal:
+
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
 
-The canonical source is this directory. `accounts/` and `school/` contain Django apps; `frontend/` contains the React client; `.env.example` documents configuration. Backend checks run with `python manage.py test`; frontend type checking and build commands are in its package scripts.
+The Vite server proxies `/api` to Django on port 8000. `frontend/.env.example` documents the optional `VITE_API_URL` override.
 
-Production log locations, fields, and request-ID lookup are documented in [docs/LOGGING.md](docs/LOGGING.md).
+## Sample school records
 
-## Deployment
+`python manage.py seed_sample_school` populates the existing `test.student` account with clearly labelled sample records. It creates a sample session, timetable, attendance, grades, exam seating, invoice and recorded payment, announcements, notification, library loan, transport route, and admin-only HR, stock, message, incident, and medical records. It is idempotent and does not create login credentials. Use `--student <username>` for a different existing student. Sample records have `SAMPLE` prefixes; keep them separate from real school data.
 
-For Vercel, set the project root to `frontend` and `VITE_API_URL` to the deployed API base including `/api`. Configure `SECRET_KEY`, `DEBUG=False`, allowed hosts/CORS origins, and database credentials in the backend environment.
+Some sample modules are visible only in Django admin because the student UI has no page for them yet. The command requires at least one teaching period.
 
-The Nagari-owned API is `https://school-portal-api-prod.onrender.com`, backed by
-the `nagari-school-portal` Neon project. Its Render build command installs
-`requirements.txt`, collects static files, then runs Django migrations with the
-direct `DATABASE_URL_UNPOOLED` connection. At runtime, `DATABASE_URL` uses the
-pooled connection. Keep both URLs and `SECRET_KEY` in Render environment
-settings, never in Git. The production portal is
-`https://nagari-portal.vercel.app`; set its Vercel `VITE_API_URL` to
-`https://school-portal-api-prod.onrender.com/api`.
-Online checkout is currently disabled. Invoices and recorded payments remain available in the school system.
+## Checks
+
+```sh
+python manage.py check
+python manage.py test
+cd frontend
+npm run build
+```
+
+## Deployment and configuration
+
+Vercel uses `frontend/` as its project root and `VITE_API_URL=https://school-portal-api-prod.onrender.com/api`. Render installs `requirements.txt`, collects static files, and runs migrations through the direct Neon connection during build; the runtime uses the pooled connection.
+
+Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SECRET_KEY`, `ALLOWED_HOSTS`, and `CORS_ALLOWED_ORIGINS` in Render. Keep secrets out of Git. See [logging and request IDs](docs/LOGGING.md) for production troubleshooting.

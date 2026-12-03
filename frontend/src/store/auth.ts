@@ -11,7 +11,7 @@ interface AuthState {
 }
 
 function toSession(user: AuthenticatedUser): UserSession {
-  return { username: user.username, displayName: user.full_name, role: user.role as Role };
+  return { username: user.username, displayName: user.full_name, role: user.role as Role, profileId: user.profile_id };
 }
 
 function readStoredSession(): UserSession | null {
