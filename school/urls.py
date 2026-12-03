@@ -23,9 +23,6 @@ urlpatterns = [
     path("scheduling/seating/<int:paper_id>/", views.seating_plan_api, name="seating-plan-api"),
     # Finance Routes
     path('finance/invoices/', finance_views.invoices_api, name='invoices_api'),
-    path('finance/paystack/initialize/', finance_views.paystack_initialize_api, name='paystack_initialize'),
-    path('finance/paystack/verify/', finance_views.paystack_verify_api, name='paystack_verify'),
-    path('finance/paystack/webhook/', finance_views.paystack_webhook_api, name='paystack_webhook'),
 
     # Academic Routes
     path('academics/assessments/', academic_views.assessments_api, name='assessments_api'),

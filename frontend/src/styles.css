@@ -189,17 +189,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .invoice-values small, .invoice-values strong { display: block; }
 .invoice-values small { margin-bottom: 4px; color: var(--muted); font-size: 9px; }
 .invoice-values strong { font-size: 12px; }
-.pay-button { flex: 0 0 auto; }
 .paid-confirmation { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--green); font-size: 11px; font-weight: 700; }
-.payment-return-page { min-height: 55vh; align-content: center; justify-items: center; }
-.payment-return-card { display: flex; width: min(100%, 520px); flex-direction: column; align-items: center; padding: 34px; text-align: center; }
-.payment-return-icon { display: grid; width: 58px; height: 58px; place-items: center; margin-bottom: 19px; border-radius: 50%; color: var(--green); background: #e5f4e9; }
-.payment-return-icon.payment-error, .payment-return-icon.payment-failed { color: #a34c43; background: #fff0ed; }.payment-return-icon.payment-pending { color: #90641e; background: #fff4df; }
-.payment-return-card h2 { margin: 8px 0; font-family: "Manrope", sans-serif; font-size: 25px; letter-spacing: -.05em; }
-.payment-return-card > p { max-width: 390px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.payment-reference { display: flex; max-width: 100%; flex-direction: column; gap: 5px; margin-top: 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #f7faf8; }
-.payment-reference small { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }.payment-reference code { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 11px; }
-.payment-return-link { margin-top: 22px; }
 .scheduling-page { display: grid; gap: 20px; }
 .scheduling-page .page-intro { margin-bottom: 0; }
 .scheduling-page .page-intro h2 { font-size: 29px; }
@@ -335,7 +325,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .grade-entry-heading { align-items: flex-start; flex-direction: column; }
   .invoice-card { align-items: flex-start; flex-direction: column; }
   .invoice-values { gap: 14px; }
-  .pay-button { width: 100%; }
   .page-intro-row { align-items: flex-start; }
   .scanner-grid { grid-template-columns: 1fr; }
   .scanner-card, .verification-card { padding: 16px; }

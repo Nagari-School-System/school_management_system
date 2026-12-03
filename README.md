@@ -29,7 +29,7 @@ The canonical source is this directory. `accounts/` and `school/` contain Django
 
 ## Deployment
 
-For Vercel, set the project root to `frontend` and `VITE_API_URL` to the deployed API base including `/api`. Configure `SECRET_KEY`, `DEBUG=False`, allowed hosts/CORS origins, and database credentials in the backend environment. For Paystack webhooks, set `FRONTEND_URL` and configure `https://<backend-host>/api/finance/paystack/webhook/` in Paystack.
+For Vercel, set the project root to `frontend` and `VITE_API_URL` to the deployed API base including `/api`. Configure `SECRET_KEY`, `DEBUG=False`, allowed hosts/CORS origins, and database credentials in the backend environment.
 
 The Nagari-owned API is `https://school-portal-api-prod.onrender.com`, backed by
 the `nagari-school-portal` Neon project. Its Render build command installs
@@ -39,4 +39,4 @@ pooled connection. Keep both URLs and `SECRET_KEY` in Render environment
 settings, never in Git. The production portal is
 `https://nagari-portal.vercel.app`; set its Vercel `VITE_API_URL` to
 `https://school-portal-api-prod.onrender.com/api`.
-Configure Paystack under the Nagari account before enabling payments.
+Online checkout is currently disabled. Invoices and recorded payments remain available in the school system.

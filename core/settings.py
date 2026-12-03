@@ -77,7 +77,6 @@ CORS_ALLOWED_ORIGINS = [
 NAGARI_FRONTEND_ORIGIN = "https://nagari-portal.vercel.app"
 if NAGARI_FRONTEND_ORIGIN not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(NAGARI_FRONTEND_ORIGIN)
-FRONTEND_URL = os.getenv("FRONTEND_URL", "").rstrip("/")
 
 ROOT_URLCONF = "core.urls"
 

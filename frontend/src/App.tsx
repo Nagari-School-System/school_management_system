@@ -10,7 +10,6 @@ import { ScannerPage } from "./features/attendance/ScannerPage";
 import { SchedulingPage } from "./features/scheduling/SchedulingPage";
 import { AcademicsPage } from "./features/academics/AcademicsPage";
 import { FeeManagement } from "./features/finance/FeeManagement";
-import { PaymentCallbackPage } from "./features/finance/PaymentCallbackPage";
 import { AnnouncementsPage } from "./features/announcements/AnnouncementsPage";
 import { useAuthStore } from "./store/auth";
 import type { Role } from "./types";
@@ -47,7 +46,7 @@ export function App() {
       <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={ACADEMIC_ROLES} />}><Route path="/academics" element={<AcademicsPage />} /></Route>
       <Route path="/scheduling" element={<SchedulingPage />} />
-      <Route element={<ProtectedRoute allowedRoles={FINANCE_ROLES} />}><Route path="/finance" element={<FeeManagement />} /><Route path="/finance/callback" element={<PaymentCallbackPage />} /></Route>
+      <Route element={<ProtectedRoute allowedRoles={FINANCE_ROLES} />}><Route path="/finance" element={<FeeManagement />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={COMMUNITY_ROLES} />}><Route path="/announcements" element={<AnnouncementsPage />} /></Route>
     </Route></Route>
     <Route path="*" element={<NotFoundPage />} />
