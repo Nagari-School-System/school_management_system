@@ -27,6 +27,8 @@ npm run dev
 
 The canonical source is this directory. `accounts/` and `school/` contain Django apps; `frontend/` contains the React client; `.env.example` documents configuration. Backend checks run with `python manage.py test`; frontend type checking and build commands are in its package scripts.
 
+Production log locations, fields, and request-ID lookup are documented in [docs/LOGGING.md](docs/LOGGING.md).
+
 ## Deployment
 
 For Vercel, set the project root to `frontend` and `VITE_API_URL` to the deployed API base including `/api`. Configure `SECRET_KEY`, `DEBUG=False`, allowed hosts/CORS origins, and database credentials in the backend environment.

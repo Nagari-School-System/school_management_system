@@ -10,6 +10,7 @@ import os
 import sys
 import dj_database_url
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 
 load_dotenv()
 
@@ -57,6 +58,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",  # Serves static files in production
     "corsheaders.middleware.CorsMiddleware",        # Handles CORS headers
+    "core.request_logging.RequestLoggingMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -72,6 +74,8 @@ CORS_ALLOWED_ORIGINS = [
     for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
     if origin.strip()
 ]
+CORS_ALLOW_HEADERS = (*default_headers, "x-request-id")
+CORS_EXPOSE_HEADERS = ("x-request-id",)
 # The production frontend uses this fixed Vercel origin. Keep it allowed even
 # when deployment-specific origins are supplied through the environment.
 NAGARI_FRONTEND_ORIGIN = "https://nagari-portal.vercel.app"
@@ -222,3 +226,14 @@ SIMPLE_JWT = {
 # Unattended attendance scanners authenticate with a dedicated device key.
 # Leave unset until a random secret has been provisioned for the device.
 BARCODE_SCANNER_API_KEY = os.getenv("BARCODE_SCANNER_API_KEY", "").strip()
+
+# Render captures stdout. Keep request logs free of credentials and student data.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {
+        "school.request": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

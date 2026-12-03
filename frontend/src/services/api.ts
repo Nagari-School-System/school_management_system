@@ -7,6 +7,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  config.headers.set("X-Request-ID", crypto.randomUUID());
   const token = localStorage.getItem("school_access_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
@@ -53,6 +54,16 @@ api.interceptors.response.use(
       localStorage.removeItem("school_user");
       window.dispatchEvent(new Event("school:unauthorized"));
     }
+    const requestId = error.response?.headers?.["x-request-id"] ?? config?.headers?.get("X-Request-ID") ?? null;
+    console.error(JSON.stringify({
+      timestamp: new Date().toISOString(),
+      service: "school-portal",
+      event: "api_error",
+      request_id: requestId,
+      method: config?.method?.toUpperCase() ?? null,
+      route: config?.url?.split("?")[0] ?? null,
+      status: error.response?.status ?? null,
+    }));
     return Promise.reject(error);
   },
 );

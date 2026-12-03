@@ -28,9 +28,25 @@ class FrontendCorsTests(TestCase):
             "/api/token/",
             HTTP_ORIGIN=origin,
             HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
-            HTTP_ACCESS_CONTROL_REQUEST_HEADERS="content-type",
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS="content-type,x-request-id",
         )
         self.assertEqual(response.get("Access-Control-Allow-Origin"), origin)
+        self.assertIn("x-request-id", response["Access-Control-Allow-Headers"])
+
+    def test_request_id_is_exposed_and_logged_without_query_data(self):
+        request_id = "35bd3744-00a9-45c4-8df0-1ea61fa647df"
+        with self.assertLogs("school.request", level="INFO") as captured:
+            response = self.client.get(
+                "/readyz?student=private", HTTP_ORIGIN="https://nagari-portal.vercel.app",
+                HTTP_X_REQUEST_ID=request_id,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Request-ID"], request_id)
+        self.assertIn("x-request-id", response["Access-Control-Expose-Headers"])
+        event = json.loads(captured.records[0].getMessage())
+        self.assertEqual(event["request_id"], request_id)
+        self.assertEqual(event["status"], 200)
+        self.assertNotIn("private", captured.output[0])
 
 
 class PhaseOneModelTests(TestCase):
