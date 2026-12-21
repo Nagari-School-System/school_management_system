@@ -22,13 +22,13 @@ IyinoluwaDon leads platform engineering, scheduling, finance and release coordin
 
 ## Phase 0 — Decisions and discovery
 
-Record provisional rules. Use barcode first, 07:45 inclusive and optional rank until confirmed.
+Use the [approved planning defaults and fictional family walkthrough](decisions.md). Production decisions remain with the school roles listed in the register.
 
 ### T00
 
 [Issue #1](https://github.com/Nagari-School-System/school_management_system/issues/1) · **Confirm school policies and acceptance scenarios** · @IyinoluwaDon · Start here
 
-Record owners and decisions in docs/decisions.md. Cover barcode and QR, late cut-off and timezone, class ranking, payroll scope, collection proof, retention, AI age and consent, content licences and operating budget.
+Maintain the [decision register](decisions.md). Cover barcode and QR, late cut-off and timezone, class ranking, payroll scope, collection proof, retention, AI age and consent, content licences and operating budget.
 
 **Acceptance** — Give each pending decision a safe default and a blocked release. Walk through one fictional family from admission through results. Record sign-off without personal information.
 
