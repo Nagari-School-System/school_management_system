@@ -484,8 +484,10 @@ class SchedulingAPITests(TestCase):
         )
 
     def _token_for(self, username):
+        from accounts.test_helpers import fixture_code
+        otp = fixture_code(self.admin_user) if username == "sched-admin" else ""
         response = self.client.post(
-            "/api/token/", {"username": username, "password": "pass12345"}, content_type="application/json",
+            "/api/token/", {"username": username, "password": "pass12345", "otp": otp}, content_type="application/json",
         )
         return response.json()["access"]
 
@@ -547,7 +549,7 @@ class SchedulingAPITests(TestCase):
 
         response = self.client.get(
             f"/api/timetable/{self.term.id}/?class={self.school_class.id}",
-            **self._auth_header("sched-teacher"),
+            **self._auth_header("sched-api-teacher"),
         )
 
         self.assertEqual(response.status_code, 200)
@@ -562,7 +564,7 @@ class SchedulingAPITests(TestCase):
         self.assertEqual(response.json()["seated"], 2)
 
         response = self.client.get(
-            f"/api/scheduling/seating/{self.paper.id}/", **self._auth_header("sched-teacher"),
+            f"/api/scheduling/seating/{self.paper.id}/", **self._auth_header("sched-api-teacher"),
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -573,7 +575,7 @@ class SchedulingAPITests(TestCase):
         for path in ("/api/terms/", "/api/classes/", "/api/rooms/", "/api/exams/papers/"):
             self.assertEqual(self.client.get(path).status_code, 401)
 
-        headers = self._auth_header("sched-teacher")
+        headers = self._auth_header("sched-api-teacher")
         self.assertEqual(self.client.get("/api/terms/", **headers).json()["results"][0]["id"], self.term.id)
         self.assertEqual(self.client.get("/api/rooms/", **headers).json()["results"][0]["name"], "API Room")
         papers = self.client.get("/api/exams/papers/", **headers).json()["results"]

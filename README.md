@@ -50,9 +50,12 @@ Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `s
 ```sh
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py createsuperuser --username localadmin
+python manage.py enroll_mfa localadmin
 python manage.py runserver
 ```
+
+During enrollment, enter the displayed setup key in a time-based authenticator, verify the current code and store the recovery code separately. Wait for the next code to sign in. See [MFA setup and recovery](docs/AUTH.md#enrollment-and-recovery).
 
 Without `DATABASE_URL` or a copied `.env`, local development defaults to SQLite. The supplied `.env.example` instead shows how to use a local Postgres server; if you copy it, configure that database before running migrations. Keep a local `SECRET_KEY` in `.env` for any environment with `DEBUG=False`.
 

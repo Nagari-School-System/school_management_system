@@ -10,7 +10,7 @@ interface NotificationItem { id: number; title: string; body: string; created_at
 const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
   { to: "/my-records", label: "My records", icon: BookOpen, roles: ["STUDENT"] },
-  { to: "/attendance/scanner", label: "Attendance", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
+  { to: "/attendance/scanner", label: "Attendance", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
   { to: "/academics", label: "Academics", icon: BookOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
   { to: "/scheduling", label: "Schedule & exams", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
   { to: "/finance", label: "Fees", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"] },

@@ -21,6 +21,7 @@ class User(AbstractUser):
     
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='STUDENT')
     
+    recovery_hash = models.CharField(max_length=128, blank=True, editable=False)
     digital_token = models.CharField(max_length=28, blank=True, null=True, unique=True, editable=False)
 
     def save(self, *args, **kwargs):

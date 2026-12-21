@@ -1,10 +1,12 @@
+import csv
 import json
 import hmac
 from datetime import date
 
 from django.conf import settings
-from django.db.models import Q
-from django.http import JsonResponse
+from django.db.models import F, Q
+from django.db.models.functions import Greatest, Least
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -36,26 +38,40 @@ from .scheduling import allocate_exam_seating, generate_timetable, suggest_avail
 from .services import process_barcode_scan, record_attendance
 
 STAFF_ROLES = ("SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR")
-SCHEDULING_ROLES = ("SUPER_ADMIN", "PRINCIPAL")
+SCHOOL_LEADS = ("SUPER_ADMIN", "PRINCIPAL")
 
 
 def _parse_date(value):
     return date.fromisoformat(value) if value else date.today()
 
 
-def _can_view_student(user, student):
-    """RBAC scoping shared by the attendance and student-portal endpoints.
-
-    Staff roles can view any student. A student can only view their own
-    record. A parent can only view a student they are linked to.
-    """
-    if user.has_role(*STAFF_ROLES):
-        return True
+def visible_students(user):
+    students = StudentProfile.objects.all()
+    if user.has_role(*SCHOOL_LEADS):
+        return students
     if user.has_role("STUDENT"):
-        return hasattr(user, "student_profile") and user.student_profile.id == student.id
+        return students.filter(user=user)
     if user.has_role("PARENT"):
-        return hasattr(user, "parent_profile") and user.parent_profile.students.filter(pk=student.id).exists()
-    return False
+        return students.filter(parents__user=user)
+    if user.has_role("TEACHER"):
+        today = timezone.localdate()
+        return students.filter(
+            school_class__subject_assignments__teacher__user=user,
+            school_class__subject_assignments__term__start_date__lte=today,
+            school_class__subject_assignments__term__end_date__gte=today,
+        ).distinct()
+    return students.none()
+
+
+def scoped_candidates(user):
+    candidates = ExamCandidate.objects.all()
+    if user.has_role("TEACHER"):
+        return candidates.filter(
+            student__school_class__subject_assignments__teacher__user=user,
+            student__school_class__subject_assignments__term=F("paper__examination__term"),
+            student__school_class__subject_assignments__subject=F("paper__subject"),
+        ).distinct()
+    return candidates.filter(student__in=visible_students(user))
 
 
 def api_health(request):
@@ -73,7 +89,7 @@ def barcode_scan_api(request):
         user = get_jwt_user(request)
         if user is None:
             return JsonResponse({"error": "Valid staff credentials are required."}, status=401)
-        if not user.has_role(*STAFF_ROLES):
+        if not user.has_role(*SCHOOL_LEADS, "TEACHER"):
             return JsonResponse({"error": "Only staff can record attendance scans."}, status=403)
         request.user = user
     try:
@@ -81,6 +97,9 @@ def barcode_scan_api(request):
         token = payload["barcode_token"]
         if not isinstance(token, str) or not token.strip():
             return JsonResponse({"error": "barcode_token must be a non-empty string."}, status=400)
+        if not device_authenticated and user.has_role("TEACHER"):
+            if not visible_students(user).filter(user__digital_token=token.strip()).exists():
+                return JsonResponse({"error": "Outside your assigned classes."}, status=403)
         result = process_barcode_scan(token.strip(), str(payload.get("device_id", ""))[:100])
         return JsonResponse(result, status=201 if result["created"] else 200)
     except (KeyError, ValueError, ValidationError, TypeError) as error:
@@ -92,27 +111,33 @@ def barcode_scan_api(request):
 @jwt_login_required
 def attendance_api(request):
     if request.method == "GET":
-        records = AttendanceRecord.objects.select_related("student__user").all()
+        students = visible_students(request.user)
         requested_student = request.GET.get("student")
         if requested_student:
-            try:
-                student = StudentProfile.objects.get(pk=requested_student)
-            except StudentProfile.DoesNotExist:
-                return JsonResponse({"error": "Unknown student."}, status=404)
-            if not _can_view_student(request.user, student):
-                return JsonResponse({"error": "You cannot view this student's attendance."}, status=403)
-            records = records.filter(student_id=requested_student)
-        elif not request.user.has_role(*STAFF_ROLES):
-            # Non-staff callers with no explicit ?student= are scoped to
-            # themselves rather than seeing the whole school's records.
-            if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
-                records = records.filter(student_id=request.user.student_profile_id)
-            elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
-                records = records.filter(student__in=request.user.parent_profile.students.all())
-            else:
-                records = records.none()
+            if not requested_student.isdecimal() or not students.filter(pk=requested_student).exists():
+                return JsonResponse({"error": "Student unavailable."}, status=403)
+            students = students.filter(pk=requested_student)
+        records = AttendanceRecord.objects.filter(student__in=students)
+        if request.user.has_role("TEACHER"):
+            today = timezone.localdate()
+            records = records.filter(
+                student__school_class__subject_assignments__teacher__user=request.user,
+                student__school_class__subject_assignments__term__start_date__lte=Least(F("date"), today),
+                student__school_class__subject_assignments__term__end_date__gte=Greatest(F("date"), today),
+            ).distinct()
         if request.GET.get("date"):
-            records = records.filter(date=_parse_date(request.GET["date"]))
+            try:
+                records = records.filter(date=_parse_date(request.GET["date"]))
+            except ValueError:
+                return JsonResponse({"error": "Invalid date."}, status=400)
+        if request.GET.get("format") == "csv":
+            response = HttpResponse(content_type="text/csv")
+            response["Content-Disposition"] = 'attachment; filename="attendance.csv"'
+            writer = csv.writer(response)
+            writer.writerow(["student_id", "date", "status"])
+            for student_id, day, status in records.values_list("student_id", "date", "status").iterator():
+                writer.writerow([student_id, day, status if status in dict(AttendanceRecord.STATUS_CHOICES) else ""])
+            return response
         return JsonResponse(
             {
                 "results": [
@@ -128,14 +153,21 @@ def attendance_api(request):
                 ]
             }
         )
-    if not request.user.has_role(*STAFF_ROLES):
+    if not request.user.has_role(*SCHOOL_LEADS, "TEACHER"):
         return JsonResponse({"error": "Only staff can record manual attendance overrides."}, status=403)
     try:
         payload = json.loads(request.body or "{}")
-        student = StudentProfile.objects.get(pk=payload["student_id"])
+        student = visible_students(request.user).get(pk=payload["student_id"])
+        day = _parse_date(payload.get("date"))
+        if request.user.has_role("TEACHER") and not student.school_class.subject_assignments.filter(
+            teacher__user=request.user,
+            term__start_date__lte=min(day, timezone.localdate()),
+            term__end_date__gte=max(day, timezone.localdate()),
+        ).exists():
+            return JsonResponse({"error": "Outside the assigned term."}, status=403)
         record = record_attendance(
             student,
-            _parse_date(payload.get("date")),
+            day,
             payload.get("status", "PRESENT"),
             request.user,
             payload.get("method", "MANUAL"),
@@ -150,8 +182,12 @@ def attendance_api(request):
 def timetable_api(request, term_id):
     entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user")
     school_class = request.GET.get("class")
-    if not request.user.has_role(*STAFF_ROLES):
+    if not request.user.has_role(*SCHOOL_LEADS):
         class_ids = []
+        if request.user.has_role("TEACHER"):
+            class_ids = SchoolClass.objects.filter(
+                subject_assignments__teacher__user=request.user, subject_assignments__term_id=term_id
+            ).values_list("pk", flat=True)
         if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
             class_ids = [request.user.student_profile.school_class_id]
         elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
@@ -201,7 +237,7 @@ def student_portal_api(request, student_id):
         student = StudentProfile.objects.select_related("user", "school_class").get(pk=student_id)
     except StudentProfile.DoesNotExist:
         return JsonResponse({"error": "Unknown student."}, status=404)
-    if not _can_view_student(request.user, student):
+    if request.user.has_role("TEACHER") or not visible_students(request.user).filter(pk=student.pk).exists():
         return JsonResponse({"error": "You cannot view this student's portal."}, status=403)
     attendance = AttendanceRecord.objects.filter(student=student)
     published_terms = ReportCard.objects.filter(student=student, published=True).values("term_id")
@@ -261,7 +297,9 @@ def classes_api(request):
         classes = classes.filter(pk=request.user.student_profile.school_class_id)
     elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
         classes = classes.filter(pk__in=request.user.parent_profile.students.values("school_class_id"))
-    elif not request.user.has_role(*STAFF_ROLES):
+    elif request.user.has_role("TEACHER"):
+        classes = classes.filter(subject_assignments__teacher__user=request.user).distinct()
+    elif not request.user.has_role(*SCHOOL_LEADS):
         classes = classes.none()
     return JsonResponse({"results": [{"id": cls.id, "name": str(cls)} for cls in classes]})
 
@@ -276,14 +314,8 @@ def rooms_api(request):
 
 @jwt_login_required
 def exam_papers_api(request):
-    candidates = ExamCandidate.objects.all()
-    staff_view = request.user.has_role(*STAFF_ROLES)
-    if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
-        candidates = candidates.filter(student=request.user.student_profile)
-    elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
-        candidates = candidates.filter(student__in=request.user.parent_profile.students.all())
-    elif not staff_view:
-        return JsonResponse({"error": "You cannot view exam papers."}, status=403)
+    staff_view = request.user.has_role(*SCHOOL_LEADS)
+    candidates = scoped_candidates(request.user)
     papers = ExamPaper.objects.select_related("subject", "examination", "room").order_by("-exam_date")
     if not staff_view:
         papers = papers.filter(pk__in=candidates.values("paper_id")).distinct()
@@ -363,7 +395,7 @@ def mark_notification_read_api(request, notification_id):
 
 @csrf_exempt
 @require_http_methods(["POST"])
-@jwt_role_required(*SCHEDULING_ROLES)
+@jwt_role_required(*SCHOOL_LEADS)
 def generate_timetable_api(request):
     """POST /api/scheduling/generate-timetable/
 
@@ -418,7 +450,7 @@ def generate_timetable_api(request):
 
 @csrf_exempt
 @require_http_methods(["POST"])
-@jwt_role_required(*SCHEDULING_ROLES)
+@jwt_role_required(*SCHOOL_LEADS)
 def manual_timetable_entry_api(request):
     """Create a lesson only after checking assignments, availability, and clashes."""
     try:
@@ -489,7 +521,7 @@ def manual_timetable_entry_api(request):
 
 @csrf_exempt
 @require_http_methods(["POST"])
-@jwt_role_required(*SCHEDULING_ROLES)
+@jwt_role_required(*SCHOOL_LEADS)
 def generate_seating_api(request):
     """POST /api/scheduling/generate-seating/
 
@@ -523,23 +555,14 @@ def generate_seating_api(request):
 @jwt_login_required
 def seating_plan_api(request, paper_id):
     """GET /api/scheduling/seating/<paper_id>/ -> the seating plan, grouped by hall."""
-    if request.user.has_role(*STAFF_ROLES):
-        allowed_student_ids = None
-    elif request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
-        allowed_student_ids = [request.user.student_profile.id]
-    elif request.user.has_role("PARENT") and hasattr(request.user, "parent_profile"):
-        allowed_student_ids = list(request.user.parent_profile.students.values_list("id", flat=True))
-    else:
+    candidates_query = scoped_candidates(request.user).filter(paper_id=paper_id)
+    if not request.user.has_role(*SCHOOL_LEADS) and not candidates_query.exists():
         return JsonResponse({"error": "You cannot view this seating plan."}, status=403)
-
     try:
         paper = ExamPaper.objects.select_related("subject", "examination").get(pk=paper_id)
     except ExamPaper.DoesNotExist:
         return JsonResponse({"error": "Unknown paper_id."}, status=404)
 
-    candidates_query = ExamCandidate.objects.filter(paper=paper)
-    if allowed_student_ids is not None:
-        candidates_query = candidates_query.filter(student_id__in=allowed_student_ids)
     candidates = (
         candidates_query
         .select_related("student__user", "student__school_class", "room")

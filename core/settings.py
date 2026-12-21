@@ -42,9 +42,11 @@ if not DEBUG and SECRET_KEY == "django-insecure-development-only-key":
 
 INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
-    'accounts',
+    'accounts.apps.AccountsConfig',
     'school',
-    'django.contrib.admin',
+    'accounts.apps.SchoolAdminConfig',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -63,6 +65,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "school.audit.audit_context",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -202,8 +205,7 @@ if IS_TESTING:
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
+        "accounts.authentication.SchoolJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",

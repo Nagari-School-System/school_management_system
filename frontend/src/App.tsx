@@ -21,7 +21,7 @@ import "./journal.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
 const ACADEMIC_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"];
-const STAFF_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"];
+const SCANNER_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"];
 const FINANCE_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"];
 const COMMUNITY_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"];
 
@@ -42,6 +42,9 @@ function useSessionExpiryHandler() {
 
 export function App() {
   useSessionExpiryHandler();
+  useEffect(() => useAuthStore.subscribe((state, previous) => {
+    if (state.user !== previous.user) queryClient.clear();
+  }), []);
   return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/signup" element={<AccessPage />} />
@@ -49,9 +52,9 @@ export function App() {
     <Route element={<ProtectedRoute />}><Route element={<AppLayout />}>
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}><Route path="/my-records" element={<StudentRecordsPage />} /></Route>
-      <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>
+      <Route element={<ProtectedRoute allowedRoles={SCANNER_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={ACADEMIC_ROLES} />}><Route path="/academics" element={<AcademicsPage />} /></Route>
-      <Route path="/scheduling" element={<SchedulingPage />} />
+      <Route element={<ProtectedRoute allowedRoles={[...ACADEMIC_ROLES, "STUDENT", "PARENT"]} />}><Route path="/scheduling" element={<SchedulingPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={FINANCE_ROLES} />}><Route path="/finance" element={<FeeManagement />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={COMMUNITY_ROLES} />}><Route path="/announcements" element={<AnnouncementsPage />} /></Route>
     </Route></Route>
