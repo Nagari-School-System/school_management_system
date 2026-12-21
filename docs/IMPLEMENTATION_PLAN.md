@@ -26,7 +26,7 @@ Record provisional rules. Use barcode first, 07:45 inclusive and optional rank u
 
 ### T00
 
-**Confirm school policies and acceptance scenarios** · @NagariSchoolSystem · Start here
+[Issue #1](https://github.com/Nagari-School-System/school_management_system/issues/1) · **Confirm school policies and acceptance scenarios** · @NagariSchoolSystem · Start here
 
 Record owners and decisions in docs/decisions.md. Cover barcode and QR, late cut-off and timezone, class ranking, payroll scope, collection proof, retention, AI age and consent, content licences and operating budget.
 
@@ -38,7 +38,7 @@ A newly admitted learner can sign in, receive a card and see only their own reco
 
 ### T01
 
-**Enforce role boundaries and privileged sign-in** · @IyinoluwaDon · Requires T00
+[Issue #2](https://github.com/Nagari-School-System/school_management_system/issues/2) · **Enforce role boundaries and privileged sign-in** · @IyinoluwaDon · Requires T00
 
 Map accounts/models.py roles to school/urls.py and frontend/src/App.tsx. Scope queries by staff assignment, student and guardian link. Add administrator and finance MFA with recovery. Extend AuditLog with redacted changes.
 
@@ -46,7 +46,7 @@ Map accounts/models.py roles to school/urls.py and frontend/src/App.tsx. Scope q
 
 ### T02
 
-**Build admissions and school setup workflows** · @Silverx-code · Requires T01
+[Issue #3](https://github.com/Nagari-School-System/school_management_system/issues/3) · **Build admissions and school setup workflows** · @Silverx-code · Requires T01
 
 Reuse AcademicSession, Term, SchoolClass, Subject, Enrollment, StudentProfile and ParentStudent. Add validated spreadsheet preview, admission approval, guardian linking, transfers and archival. Expose staff forms in frontend/src/features.
 
@@ -54,7 +54,7 @@ Reuse AcademicSession, Term, SchoolClass, Subject, Enrollment, StudentProfile an
 
 ### T03
 
-**Deliver card issuance and replacement** · @Yanmife696 · Requires T01
+[Issue #4](https://github.com/Nagari-School-System/school_management_system/issues/4) · **Deliver card issuance and replacement** · @Yanmife696 · Requires T01
 
 Extend User.digital_token with card history and a single active credential. Backfill existing codes. Add print, reprint, replacement and revocation actions for students and staff. Connect barcode_scan_api to active cards.
 
@@ -66,7 +66,7 @@ Staff can reconcile attendance and publish checked results for the pilot class.
 
 ### T04
 
-**Implement offline attendance and safe departure** · @IyinoluwaDon · Requires T02, T03
+[Issue #5](https://github.com/Nagari-School-System/school_management_system/issues/5) · **Implement offline attendance and safe departure** · @IyinoluwaDon · Requires T02, T03
 
 Extend AttendanceConfig, AttendanceRecord and StaffAttendance with device event IDs, arrival and exit times, corrections and authorised collectors. Validate collection approval on the server. Queue minimal offline arrival events with expiry and replay protection.
 
@@ -74,7 +74,7 @@ Extend AttendanceConfig, AttendanceRecord and StaffAttendance with device event 
 
 ### T05
 
-**Build the scanner and attendance review screens** · @Silverx-code · Requires T04
+[Issue #6](https://github.com/Nagari-School-System/school_management_system/issues/6) · **Build the scanner and attendance review screens** · @Silverx-code · Requires T04
 
 Extend frontend/src/features and the scanner route with identity confirmation, sync status, absence reasons, collector verification and staff approval. Show conflicts and retry actions. Restrict photo visibility.
 
@@ -82,7 +82,7 @@ Extend frontend/src/features and the scanner route with identity confirmation, s
 
 ### T06
 
-**Connect lesson topics to results and publication** · @Yanmife696 · Requires T02
+[Issue #7](https://github.com/Nagari-School-System/school_management_system/issues/7) · **Connect lesson topics to results and publication** · @Yanmife696 · Requires T02
 
 Extend SubjectAssignment, Assessment, Grade and ReportCard. Add topic, scheme and lesson note approvals, configurable weights, moderation, publication and corrected versions. Reuse school/academic_services.py for PDFs.
 
@@ -94,7 +94,7 @@ Publish a conflict-free week and an exam sitting from the same roster.
 
 ### T07
 
-**Extend timetable generation and protect locked lessons** · @IyinoluwaDon · Requires T02
+[Issue #8](https://github.com/Nagari-School-System/school_management_system/issues/8) · **Extend timetable generation and protect locked lessons** · @IyinoluwaDon · Requires T02
 
 Trace school/views.py to school/scheduling.py and school/services.py. Benchmark existing generation before choosing a solver. Add room types, double periods, load limits, preferences, locked entries and a validated edit endpoint.
 
@@ -102,7 +102,7 @@ Trace school/views.py to school/scheduling.py and school/services.py. Benchmark 
 
 ### T08
 
-**Schedule exams, invigilators and seating** · @Yanmife696 · Requires T07
+[Issue #9](https://github.com/Nagari-School-System/school_management_system/issues/9) · **Schedule exams, invigilators and seating** · @Yanmife696 · Requires T07
 
 Extend Examination, ExamPaper, ExamCandidate and allocate_exam_seating with exam windows, candidate conflicts, hall capacity, seating separation and invigilator availability. Version published allocations.
 
@@ -110,7 +110,7 @@ Extend Examination, ExamPaper, ExamCandidate and allocate_exam_seating with exam
 
 ### T09
 
-**Add schedule editing and publication previews** · @Silverx-code · Requires T07, T08
+[Issue #10](https://github.com/Nagari-School-System/school_management_system/issues/10) · **Add schedule editing and publication previews** · @Silverx-code · Requires T07, T08
 
 Extend the scheduling page with class, teacher and hall filters, keyboard and drag editing, locks, conflict explanations, print previews and version-aware publication.
 
@@ -122,7 +122,7 @@ A guardian can reconcile a child's balance and receive a relevant alert.
 
 ### T10
 
-**Extend fee plans and reconcile payments** · @Yanmife696 · Requires T01, T02
+[Issue #11](https://github.com/Nagari-School-System/school_management_system/issues/11) · **Extend fee plans and reconcile payments** · @Yanmife696 · Requires T01, T02
 
 Reuse Invoice, InvoiceItem, FeeStructure, Payment and school/finance_views.py. Add instalments, sibling discounts, scholarship approvals, numbered receipts, reversals and arrears reports. Update the finance page.
 
@@ -130,7 +130,7 @@ Reuse Invoice, InvoiceItem, FeeStructure, Payment and school/finance_views.py. A
 
 ### T11
 
-**Deliver parent access and targeted notifications** · @Silverx-code · Requires T04, T06, T10
+[Issue #12](https://github.com/Nagari-School-System/school_management_system/issues/12) · **Deliver parent access and targeted notifications** · @Silverx-code · Requires T04, T06, T10
 
 Use ParentStudent, Announcement, Notification and Message. Add a guardian route, child switcher, attendance, published grades, fee history, calendar and notification preferences. Start with in-app delivery.
 
@@ -142,7 +142,7 @@ Release approved practice independently. Run the AI pilot only after content and
 
 ### T12
 
-**Build the approved question bank and mock exams** · @Yanmife696 · Requires T06
+[Issue #13](https://github.com/Nagari-School-System/school_management_system/issues/13) · **Build the approved question bank and mock exams** · @Yanmife696 · Requires T06
 
 Create a learning app linked to subjects and topics. Version question sources, rights, marking keys and teacher approvals. Add filters, timed attempts, autosave, server scoring and topic summaries.
 
@@ -150,7 +150,7 @@ Create a learning app linked to subjects and topics. Version question sources, r
 
 ### T13
 
-**Build practice, reading and revision screens** · @Silverx-code · Requires T12, T08
+[Issue #14](https://github.com/Nagari-School-System/school_management_system/issues/14) · **Build practice, reading and revision screens** · @Silverx-code · Requires T12, T08
 
 Add student practice and timed mock routes, reading passages, accessible feedback and a weekly plan based on weak topics and exam dates. Add teacher class summaries scoped by assignment.
 
@@ -158,7 +158,7 @@ Add student practice and timed mock routes, reading passages, accessible feedbac
 
 ### T14
 
-**Pilot a consent-controlled AI study coach** · @IyinoluwaDon · Requires T00, T12, T13
+[Issue #15](https://github.com/Nagari-School-System/school_management_system/issues/15) · **Pilot a consent-controlled AI study coach** · @IyinoluwaDon · Requires T00, T12, T13
 
 Use approved notes and question explanations behind a server provider interface. Start with a fake provider. Require eligibility and consent, redact identifiers, limit spend, offer hints before solutions and disable assistance in exams.
 
@@ -170,7 +170,7 @@ Prove recovery and train operators before widening access.
 
 ### T15
 
-**Expose HR and operational records safely** · @Yanmife696 · Requires T01, T02
+[Issue #16](https://github.com/Nagari-School-System/school_management_system/issues/16) · **Expose HR and operational records safely** · @Yanmife696 · Requires T01, T02
 
 Build separate reviewed increments for leave and performance, library loans, inventory transactions, transport assignments, then discipline and medical records. Reuse school/models.py and existing admin data. Keep payroll preparatory.
 
@@ -178,7 +178,7 @@ Build separate reviewed increments for leave and performance, library loans, inv
 
 ### T16
 
-**Run acceptance, restore rehearsal and handover** · @NagariSchoolSystem · Requires T05, T09, T11, T14, T15
+[Issue #17](https://github.com/Nagari-School-System/school_management_system/issues/17) · **Run acceptance, restore rehearsal and handover** · @NagariSchoolSystem · Requires T05, T09, T11, T14, T15
 
 Coordinate a staging walkthrough by role. Document encrypted off-site backup ownership, restore steps, monitoring, support contacts by role, training and release rollback in docs. Use synthetic records.
 
@@ -190,7 +190,7 @@ Only approved, costed pilots proceed to separate implementation plans.
 
 ### T17
 
-**Prioritise optional integrations after pilot feedback** · @NagariSchoolSystem · Requires T16
+[Issue #18](https://github.com/Nagari-School-System/school_management_system/issues/18) · **Prioritise optional integrations after pilot feedback** · @NagariSchoolSystem · Requires T16
 
 Review online payments, SMS and WhatsApp, biometrics, GPS, e-learning, analytics, alumni and multi-campus needs. Record benefits, costs, privacy review and support ownership for each.
 
