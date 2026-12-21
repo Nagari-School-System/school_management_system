@@ -71,3 +71,7 @@ Render needs `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SECRET_KEY` and appropria
 An idempotent `python manage.py seed_sample_school` command exists for the `test.student` account and creates clearly labelled `SAMPLE` records. It is a deliberate test-data operation, not a deployment step. See the [project guide](docs/PROJECT_GUIDE.md#sample-data-and-data-handling) before using it.
 
 For architecture, all three repositories, deployment flows, ownership, operations and troubleshooting, read the **[Nagari project guide](docs/PROJECT_GUIDE.md)**.
+
+## Contributor resources
+
+See the [phased implementation plan](docs/IMPLEMENTATION_PLAN.md) and [local setup and PR guide](CONTRIBUTING.md).
