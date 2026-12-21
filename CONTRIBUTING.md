@@ -14,7 +14,7 @@ git fetch upstream
 git switch -c codex/123-short-description upstream/main
 ```
 
-Use your issue number. Until the documentation PR merges, read the linked guide on its branch while developing from main.
+Use your issue number. Check the [issue tracker](https://github.com/Nagari-School-System/school_management_system/issues) for the current assignee and dependencies. If someone else owns the issue, coordinate before starting.
 
 ## Start Django
 
@@ -63,3 +63,19 @@ git diff --check
 
 3. Stage only intended files with `git add <paths>`, review `git diff --cached`, commit and run `git push -u origin HEAD`. Never include .env files, tokens, local databases, real school records, restricted questions or identifiable screenshots. This repository is public.
 4. Open a PR to Nagari-School-System/school_management_system main. Include Refs #123 for partial work or Closes #123 for the final accepted slice. Describe changed permissions, test commands and results, fictional screenshots, migration/backfill behaviour and rollback. Request review from the dependent module owner. Wait for CI and maintainer review. Main deploys automatically, so coordinate migrations with the maintainer.
+
+## Update an existing branch
+
+Commit your work first. From your feature branch, run these commands before requesting final review.
+
+```sh
+git fetch upstream
+git merge upstream/main
+git push origin HEAD
+```
+
+If Git reports conflicts, resolve them and rerun the checks before pushing. Use `git merge --abort` to cancel an in-progress merge if you need help. In your PR, flag unresolved decisions and explain how a reviewer can reproduce the change locally.
+
+## Rights and third-party material
+
+Read the [license notice](LICENSE). Submit only material you have permission to contribute. Document the source and terms of third-party assets and dependencies. Use fictional questions and records for demonstrations.
