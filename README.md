@@ -1,10 +1,16 @@
 # Nagari school management system
 
-The school operations backend and browser portal for Nagari. Django owns accounts, authorization, school records and the admin console. React, TypeScript and Vite provide the portal for students and staff. The public [Nagari website](https://github.com/Nagari-School-System/nagari) and its [enquiry API](https://github.com/Nagari-School-System/nagari-backend-api) are separate services.
+Nagari helps school staff record attendance, publish results, schedule classes and exams, and manage fees. Students sign in to view their own records, timetables and notices.
+
+[Local setup](#local-setup) · [Contributor guide](CONTRIBUTING.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Open issues](https://github.com/Nagari-School-System/school_management_system/issues) · [License](LICENSE)
+
+## How the portal works
+
+Django owns accounts, authorization, school records and the admin console. React, TypeScript and Vite provide the portal for students and staff. The public [Nagari website](https://github.com/Nagari-School-System/nagari) and its [enquiry API](https://github.com/Nagari-School-System/nagari-backend-api) are separate services.
 
 **Portal:** [nagari-portal.vercel.app](https://nagari-portal.vercel.app/login) · **Django API:** [school-portal-api-prod.onrender.com](https://school-portal-api-prod.onrender.com/healthz) · **Admin:** [Django admin](https://school-portal-api-prod.onrender.com/admin/) · **Database:** Nagari Neon project `blue-bar-71395711`.
 
-## Current product surface
+## Available features
 
 | Area | Staff and admin | Student portal |
 | --- | --- | --- |
@@ -29,13 +35,19 @@ Signed-out visitors to protected routes go to `/login`. `/signup` explains how a
 - `frontend/` — Vite portal and Vercel rewrite configuration.
 - `docs/` — [project guide](docs/PROJECT_GUIDE.md), [logging](docs/LOGGING.md), [authentication](docs/AUTH.md) and [design](docs/design/README.md).
 
-## Run locally
+## Local setup
 
-Use Python compatible with the pinned Django version, Node.js and npm. From the repository root:
+Install Git, Python 3.12 and Node.js 20 with npm. Use a fresh checkout with no hosted database variables. For a pull request, follow the [fork instructions](CONTRIBUTING.md#get-a-local-copy) first.
 
 ```sh
+git clone https://github.com/Nagari-School-System/school_management_system.git
+cd school_management_system
 python -m venv .venv
-# Activate .venv for your shell.
+```
+
+Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Start Django from the repository root.
+
+```sh
 python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
@@ -71,3 +83,13 @@ Render needs `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SECRET_KEY` and appropria
 An idempotent `python manage.py seed_sample_school` command exists for the `test.student` account and creates clearly labelled `SAMPLE` records. It is a deliberate test-data operation, not a deployment step. See the [project guide](docs/PROJECT_GUIDE.md#sample-data-and-data-handling) before using it.
 
 For architecture, all three repositories, deployment flows, ownership, operations and troubleshooting, read the **[Nagari project guide](docs/PROJECT_GUIDE.md)**.
+
+## Contributing
+
+1. Pick an [assigned issue](https://github.com/Nagari-School-System/school_management_system/issues) and check its dependencies in the [implementation plan](docs/IMPLEMENTATION_PLAN.md). The plan includes future features.
+2. Follow the [contributor guide](CONTRIBUTING.md) to create a branch, set up fictional student records and test access by role.
+3. Run the checks above and open a pull request against main with the issue number and test results. Keep credentials and school records out of commits, logs and screenshots.
+
+## License
+
+All rights reserved. See the [license notice](LICENSE) for terms and exceptions.
