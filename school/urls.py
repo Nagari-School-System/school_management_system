@@ -3,10 +3,13 @@ from . import finance_views
 from . import academic_views
 
 from . import views
+from coach.views import review, help_api
 from . import portal_views
 from . import practice_views
 
 urlpatterns = [
+    path("coach/review/<int:question_id>/<int:note_id>/", review),
+    path("coach/<int:attempt_id>/<int:question_id>/<str:stage>/", help_api),
     path("health/", views.api_health, name="api-health"),
     path("attendance/", views.attendance_api, name="attendance-api"),
     path("attendance/scan/", views.barcode_scan_api, name="barcode-scan-api"),

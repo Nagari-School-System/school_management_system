@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
     'accounts',
     'school',
+    'coach',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -237,3 +238,5 @@ LOGGING = {
         "school.request": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+COACH_PILOT = os.getenv("COACH_PILOT") == "1"
