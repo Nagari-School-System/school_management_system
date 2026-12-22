@@ -92,19 +92,7 @@ export function DashboardPage() {
           "/announcements/",
         );
         if (user?.role !== "STUDENT") {
-          const attempts = useQuery({
-    queryKey:["practice-resume"], enabled:learner, staleTime:0, retry:false,
-    queryFn:async()=> (await api.get<{results:{id:number;title:string;status:string}[]}>("/practice/attempts/")).data.results
-      .find(item=>item.status==="IN_PROGRESS") ?? null
-  });
-  const [now,setNow]=useState(()=>new Date());
-  useEffect(()=>{
-    const timer=setInterval(()=>setNow(new Date()),30000);
-    return ()=>clearInterval(timer);
-  },[]);
-  const clock = new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
-  const next = [...todayLessons].sort((a,b)=>a.start.localeCompare(b.start)).find(row=>row.end.slice(0,5)>clock);
-  const notices = await noticesPromise;
+          const notices = await noticesPromise;
           if (!cancelled) setAnnouncements(notices.data.results.slice(0, 3));
           return;
         }
@@ -177,7 +165,9 @@ export function DashboardPage() {
       "Saturday",
       "Sunday",
     ].indexOf(lagosPart("weekday")) + 1;
-  const todayLessons = lessons.filter((lesson) => lesson.weekday === weekday);
+  const todayLessons = lessons
+    .filter((lesson) => lesson.weekday === weekday)
+    .sort((a, b) => a.start.localeCompare(b.start));
   const hour = Number(lagosPart("hour"));
   const balance = invoices.reduce(
     (sum, invoice) => sum + Math.max(0, Number(invoice.balance) || 0),
@@ -200,17 +190,29 @@ export function DashboardPage() {
 
   const learner = user?.role === "STUDENT";
   const attempts = useQuery({
-    queryKey:["practice-resume"], enabled:learner, staleTime:0, retry:false,
-    queryFn:async()=> (await api.get<{results:{id:number;title:string;status:string}[]}>("/practice/attempts/")).data.results
-      .find(item=>item.status==="IN_PROGRESS") ?? null
+    queryKey: ["practice-resume"],
+    enabled: learner,
+    staleTime: 0,
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<{
+          results: { id: number; title: string; status: string }[];
+        }>("/practice/attempts/")
+      ).data.results.find((item) => item.status === "IN_PROGRESS") ?? null,
   });
-  const [now,setNow]=useState(()=>new Date());
-  useEffect(()=>{
-    const timer=setInterval(()=>setNow(new Date()),30000);
-    return ()=>clearInterval(timer);
-  },[]);
-  const clock = new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
-  const next = [...todayLessons].sort((a,b)=>a.start.localeCompare(b.start)).find(row=>row.end.slice(0,5)>clock);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  const next = todayLessons.find((row) => row.end.slice(0, 5) > clock);
   const notices = (
     <section className="ng-notices">
       <div className="ng-row">
@@ -234,7 +236,7 @@ export function DashboardPage() {
     </section>
   );
 
-  if(user?.role==="PARENT")return <Navigate to="/parent-portal" replace/>;
+  if (user?.role === "PARENT") return <Navigate to="/parent-portal" replace />;
   return (
     <section className="ng-overview">
       <header className="ng-greeting">
@@ -270,18 +272,41 @@ export function DashboardPage() {
       </header>
       {error && learner ? (
         <Notice error>
-          School information unavailable. <button onClick={()=>setRetry(retry+1)}>Retry</button>
+          School information unavailable.{" "}
+          <button onClick={() => setRetry(retry + 1)}>Retry</button>
         </Notice>
       ) : learner ? (
         <div className="ng-columns">
           <section>
-            {next ? <div className="ng-next">
-              <h3>{next.start.slice(0,5)<=clock?"In class now":"Next lesson"}</h3>
-              <strong>{next.subject}</strong>
-              <p>{next.start.slice(0,5)} – {next.end.slice(0,5)}, {next.room || "Room pending"}</p>
-            </div> : todayLessons.length>0 && <Empty>Lessons have finished for today.</Empty>}
-            <Link to={attempts.data?`/practice?resume=${attempts.data.id}`:"/practice"}>
-              {attempts.data?"Resume "+attempts.data.title:"Browse practice sets"} <ArrowUpRight size={16}/>
+            {next ? (
+              <div className="ng-next">
+                <h3>
+                  {next.start.slice(0, 5) <= clock
+                    ? "In class now"
+                    : "Next lesson"}
+                </h3>
+                <strong>{next.subject}</strong>
+                <p>
+                  {next.start.slice(0, 5)} – {next.end.slice(0, 5)},{" "}
+                  {next.room || "Room pending"}
+                </p>
+              </div>
+            ) : (
+              todayLessons.length > 0 && (
+                <Empty>Lessons have finished for today.</Empty>
+              )
+            )}
+            <Link
+              to={
+                attempts.data
+                  ? `/practice?resume=${attempts.data.id}`
+                  : "/practice"
+              }
+            >
+              {attempts.data
+                ? "Resume " + attempts.data.title
+                : "Browse practice sets"}{" "}
+              <ArrowUpRight size={16} />
             </Link>
             <div className="ng-row">
               <h3>Today’s lessons</h3>
@@ -383,8 +408,13 @@ export function DashboardPage() {
         <div className="ng-columns">
           {user && <StaffQueue role={user.role} />}
           {error ? (
-            <Notice error>School notices could not be loaded. <button onClick={() => setRetry(retry+1)}>Retry notices</button></Notice>
-          ) : notices}
+            <Notice error>
+              School notices could not be loaded.{" "}
+              <button onClick={() => setRetry(retry + 1)}>Retry notices</button>
+            </Notice>
+          ) : (
+            notices
+          )}
         </div>
       )}
     </section>

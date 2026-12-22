@@ -77,6 +77,7 @@ const { chromium } = require("playwright-core"),
               },
             });
           if (i === 10) return r.fulfill({ status: 503, json: {} });
+          if(p.endsWith("/operations/")) return r.fulfill({json:{leave:[]}});
           let json = { results: [] };
           if (p.endsWith("/terms/"))
             json.results = [{ id: 1, name: "First term" }];
@@ -193,7 +194,7 @@ const { chromium } = require("playwright-core"),
         await page.getByText(/Authenticator setup pending/).waitFor();
       } else if (i === 9)
         await page.getByText("No term is available.").waitFor();
-      else if (i === 10) await page.getByRole("alert").waitFor();
+      else if (i === 10) await page.getByText("Retry notices").waitFor();
       else if (role === "STUDENT") {
         await page.getByText("₦24,500").waitFor({ state: "attached" });
         assert.equal(await page.locator("tbody tr").count(), 4);

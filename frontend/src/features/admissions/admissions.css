@@ -1,12 +1,57 @@
-.admissions .surface-card {padding: 1.25rem; min-width: 0}
-.admissions form {display:flex; gap:1rem; flex-wrap:wrap; align-items:end; margin-top:1rem}
-.admissions label {display:grid; gap:.4rem; max-width:100%}
-.admissions :is(input,select,textarea) {padding:.65rem; border:1px solid #b8c7d3; border-radius:.5rem; max-width:100%; min-width:0; background:white; color:#1b3042}
-.admissions textarea {display:block; width:100%; margin:1rem 0}
-.admissions summary {cursor:pointer; font-weight:600}
-.admissions [role=status] {white-space:pre-line}
+.admissions .surface-card {
+  padding: 1.25rem;
+  min-width: 0;
+}
+.admissions form {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 1rem;
+}
+.admissions label {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.admissions :is(input, select, textarea) {
+  padding: 0.65rem;
+  border: 1px solid #b8c7d3;
+  border-radius: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+  background: white;
+  color: #1b3042;
+}
+.admissions textarea {
+  display: block;
+  width: 100%;
+  margin: 1rem 0;
+}
+.admissions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.admissions [role="status"] {
+  white-space: pre-line;
+}
 
-.admissions a {display:inline-flex;min-height:44px;align-items:center;color:var(--ng-action)}
-.admissions details > button,.admissions [role=group] {margin-top:1.5rem}
-.admissions ul {max-height:18rem;overflow:auto}
-.admissions label:has(textarea) {display:grid;grid-template-columns:minmax(0,1fr);margin-top:1rem}
+.admissions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--ng-action);
+}
+.admissions details > button,
+.admissions [role="group"] {
+  margin-top: 1.5rem;
+}
+.admissions ul {
+  max-height: 18rem;
+  overflow: auto;
+}
+.admissions label:has(textarea) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1rem;
+}

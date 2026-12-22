@@ -66,3 +66,5 @@ node checks/scheduleui.cjs
 ```
 
 The first script writes redesign0.png through redesign11.png to the temporary directory. Tab to Need help, press Enter, then Escape and verify focus returns. Check password reveal, submit a fictional code with a leading zero, verify the failed sign-in message, then retry. Check the pending enrollment reminder. Verify the lesson table by keyboard and inspect the empty term and unavailable notices examples. Browser fixtures do not exercise production authentication.
+
+[Integrated redesign evidence and test instructions](review/README.md)
