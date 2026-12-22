@@ -19,6 +19,8 @@ export function TimetableView() {
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [termId, setTermId] = useState<number | null>(null);
   const [classId, setClassId] = useState<number | "">("");
+  const [teacherFilter, setTeacherFilter] = useState("");
+  const [roomFilter, setRoomFilter] = useState("");
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [periods, setPeriods] = useState<TimetablePeriod[]>([]);
   const [summary, setSummary] = useState<GenerateTimetableResult | null>(null);
@@ -40,7 +42,11 @@ export function TimetableView() {
   const loadTimetable = (currentTermId: number, currentClassId: number | "") => {
     setLoading(true);
     setError("");
-    const query = currentClassId ? `?class=${currentClassId}` : "";
+    const params = new URLSearchParams();
+    if (currentClassId) params.set("class", String(currentClassId));
+    if (teacherFilter) params.set("teacher", teacherFilter);
+    if (roomFilter) params.set("room", roomFilter);
+    const query = params.toString() ? `?${params.toString()}` : "";
     return api.get<{ results: TimetableEntry[]; periods: TimetablePeriod[] }>(`/timetable/${currentTermId}/${query}`)
       .then((res) => { setEntries(res.data.results); setPeriods(res.data.periods); })
       .catch(() => setError("Could not load the timetable for this term."))
@@ -50,7 +56,10 @@ export function TimetableView() {
   useEffect(() => {
     if (!termId) return;
     loadTimetable(termId, classId);
-  }, [termId, classId]);
+  }, [termId, classId, teacherFilter, roomFilter]);
+
+  const teachers = Array.from(new Map(entries.filter((entry): entry is TimetableEntry & { teacher_id: number } => Boolean(entry.teacher_id)).map((entry) => [entry.teacher_id, entry.teacher])).entries());
+  const rooms = Array.from(new Map(entries.filter((entry): entry is TimetableEntry & { room_id: number; room: string } => Boolean(entry.room_id && entry.room)).map((entry) => [entry.room_id, entry.room])).entries());
 
   const generate = async () => {
     if (!termId) return;
@@ -69,14 +78,23 @@ export function TimetableView() {
     }
   };
 
+  const publish = async () => {
+    if (!termId) return;
+    setError("");
+    try { await api.post(`/timetable/${termId}/publish/`); await loadTimetable(termId, classId); }
+    catch (err) { setError((err as AxiosError<ApiError>).response?.data?.error ?? "Could not publish this timetable."); }
+  };
+
   const cellFor = (day: number, start: string) => entries.find((e) => e.weekday === day && e.start === start);
 
   return <div className="scheduling-panel">
     <div className="scheduling-controls">
       <label>Term<select value={termId ?? ""} onChange={(e) => setTermId(Number(e.target.value))}>{terms.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.session}</option>)}</select></label>
       <label>Class<select value={classId} onChange={(e) => setClassId(e.target.value ? Number(e.target.value) : "")}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      {canGenerate && <><label>Teacher<select value={teacherFilter} onChange={(e) => setTeacherFilter(e.target.value)}><option value="">All teachers</option>{teachers.map(([id, teacher]) => <option key={id} value={id}>{teacher}</option>)}</select></label><label>Hall<select value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}><option value="">All halls</option>{rooms.map(([id, room]) => <option key={id} value={id}>{room}</option>)}</select></label></>}
       <button type="button" className="icon-button" aria-label="Refresh timetable" onClick={() => termId && loadTimetable(termId, classId)}><RefreshCcw size={16} /></button>
       {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Generating…" : "Generate timetable"}</button>}
+      {canGenerate && <button type="button" className="button button-secondary" onClick={() => void publish()} disabled={!entries.length}>Publish preview</button>}
     </div>
 
     {error && <div className="notice-card notice-error" role="alert">{error}</div>}

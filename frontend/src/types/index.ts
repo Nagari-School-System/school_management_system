@@ -60,7 +60,14 @@ export interface TimetableEntry {
   class: string;
   class_id: number;
   teacher: string;
+  teacher_id?: number;
   room: string | null;
+  room_id?: number | null;
+  entry_id?: number;
+  locked?: boolean;
+  published?: boolean;
+  updated_at?: string;
+  publication_version?: number;
 }
 
 export interface TimetablePeriod {

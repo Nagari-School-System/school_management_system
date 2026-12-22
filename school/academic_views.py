@@ -3,10 +3,12 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.http import JsonResponse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from accounts.authentication import jwt_login_required
-from .models import Assessment, Grade, SchoolClass, StudentProfile, SubjectAssignment
+from .models import Assessment, AuditLog, Grade, LearningTopic, LessonNote, Notification, ParentStudent, ReportCard, ReportCardRevision, SchoolClass, StaffProfile, StudentProfile, Subject, SubjectAssignment, Term
 
 
 ACADEMIC_ADMIN_ROLES = ("SUPER_ADMIN", "PRINCIPAL")
@@ -196,3 +198,129 @@ def bulk_save_grades_api(request):
                 defaults={"score": score},
             )
     return JsonResponse({"status": "success", "saved": len(normalized_scores)})
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+@jwt_login_required
+def topics_api(request):
+    if not request.user.has_role(*GRADE_ENTRY_ROLES):
+        return JsonResponse({"error": "You cannot manage learning topics."}, status=403)
+    if request.method == "GET":
+        topics = LearningTopic.objects.select_related("subject")
+        if request.GET.get("subject"):
+            topics = topics.filter(subject_id=request.GET["subject"])
+        return JsonResponse({"results": [{"id": item.id, "name": item.name, "subject": item.subject.name, "subject_id": item.subject_id, "description": item.description} for item in topics]})
+    payload = _json_body(request)
+    if not isinstance(payload, dict) or not payload.get("name") or not payload.get("subject_id"):
+        return JsonResponse({"error": "name and subject_id are required."}, status=400)
+    try:
+        subject = Subject.objects.get(pk=payload["subject_id"])
+    except (Subject.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({"error": "Unknown subject."}, status=404)
+    if request.user.has_role("TEACHER") and (not hasattr(request.user, "staff_profile") or not SubjectAssignment.objects.filter(teacher=request.user.staff_profile, subject=subject).exists()):
+        return JsonResponse({"error": "Teachers may only add topics for assigned subjects."}, status=403)
+    topic, created = LearningTopic.objects.get_or_create(subject=subject, name=str(payload["name"]).strip(), defaults={"description": payload.get("description", "")})
+    return JsonResponse({"id": topic.id, "created": created}, status=201 if created else 200)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+@jwt_login_required
+def lesson_notes_api(request):
+    if not request.user.has_role(*GRADE_ENTRY_ROLES):
+        return JsonResponse({"error": "You cannot manage lesson notes."}, status=403)
+    if request.method == "GET":
+        notes = LessonNote.objects.select_related("topic__subject", "term", "school_class", "author__user")
+        if request.user.has_role("TEACHER"):
+            notes = notes.filter(author=getattr(request.user, "staff_profile", None))
+        return JsonResponse({"results": [{"id": item.id, "title": item.title, "topic": item.topic.name, "subject": item.topic.subject.name, "class_name": str(item.school_class), "term": str(item.term), "status": item.status, "version": item.version, "content": item.content} for item in notes[:200]]})
+    payload = _json_body(request)
+    required = ("topic_id", "term_id", "class_id", "title", "content")
+    if not isinstance(payload, dict) or any(not payload.get(key) for key in required):
+        return JsonResponse({"error": "topic_id, term_id, class_id, title and content are required."}, status=400)
+    try:
+        topic = LearningTopic.objects.get(pk=payload["topic_id"])
+        term = Term.objects.get(pk=payload["term_id"])
+        school_class = SchoolClass.objects.get(pk=payload["class_id"])
+    except (LearningTopic.DoesNotExist, Term.DoesNotExist, SchoolClass.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({"error": "Topic, term or class not found."}, status=404)
+    if request.user.has_role("TEACHER") and (not hasattr(request.user, "staff_profile") or not SubjectAssignment.objects.filter(teacher=request.user.staff_profile, subject=topic.subject, term=term, school_class=school_class).exists()):
+        return JsonResponse({"error": "This lesson note is outside your assignment."}, status=403)
+    author = getattr(request.user, "staff_profile", None)
+    if author is None:
+        return JsonResponse({"error": "A staff profile is required to author a lesson note."}, status=400)
+    note = LessonNote.objects.create(topic=topic, term=term, school_class=school_class, author=author, title=str(payload["title"]).strip(), content=str(payload["content"]).strip())
+    return JsonResponse({"id": note.id, "status": note.status}, status=201)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@jwt_login_required
+def approve_lesson_note_api(request, note_id):
+    if not request.user.has_role(*ACADEMIC_ADMIN_ROLES):
+        return JsonResponse({"error": "Only academic administrators can approve lesson notes."}, status=403)
+    try:
+        note = LessonNote.objects.get(pk=note_id)
+    except LessonNote.DoesNotExist:
+        return JsonResponse({"error": "Lesson note not found."}, status=404)
+    note.status = "APPROVED"
+    note.approved_by = request.user
+    note.approved_at = timezone.now()
+    note.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+    return JsonResponse({"id": note.id, "status": note.status})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@jwt_login_required
+def publish_report_card_api(request):
+    if not request.user.has_role(*ACADEMIC_ADMIN_ROLES):
+        return JsonResponse({"error": "Only academic administrators can publish report cards."}, status=403)
+    payload = _json_body(request)
+    if not isinstance(payload, dict) or not payload.get("student_id") or not payload.get("term_id"):
+        return JsonResponse({"error": "student_id and term_id are required."}, status=400)
+    try:
+        student = StudentProfile.objects.get(pk=payload["student_id"])
+        term = Term.objects.get(pk=payload["term_id"])
+    except (StudentProfile.DoesNotExist, Term.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({"error": "Student or term not found."}, status=404)
+    assessments = list(Assessment.objects.filter(term=term, school_class=student.school_class))
+    grades = {item.assessment_id: item for item in Grade.objects.filter(student=student, assessment__in=assessments).select_related("assessment")}
+    missing = [item.id for item in assessments if item.id not in grades]
+    if missing:
+        return JsonResponse({"error": "Every assessment needs a score before publication.", "missing_assessment_ids": missing}, status=409)
+    weighted_total = sum((grade.score / grade.assessment.max_score * grade.assessment.weight for grade in grades.values() if grade.assessment.max_score), Decimal("0"))
+    total_weight = sum((grade.assessment.weight for grade in grades.values() if grade.assessment.max_score), Decimal("0"))
+    average = (weighted_total / total_weight * 100) if total_weight else Decimal("0")
+    report, _ = ReportCard.objects.get_or_create(student=student, term=term)
+    report.overall_average = average.quantize(Decimal("0.01"))
+    report.published = True
+    report.status = "PUBLISHED"
+    report.published_at = timezone.now()
+    report.published_by = request.user
+    report.save(update_fields=["overall_average", "published", "status", "published_at", "published_by", "updated_at"])
+    latest = report.revisions.order_by("-version").first()
+    revision = ReportCardRevision.objects.create(
+        report_card=report,
+        version=(latest.version + 1 if latest else 1),
+        overall_average=report.overall_average,
+        reason=str(payload.get("correction_reason", "")),
+        created_by=request.user,
+        snapshot={"average": str(report.overall_average), "assessment_ids": [item.id for item in assessments]},
+    )
+    AuditLog.objects.create(actor=request.user, action="UPDATE", model_name="ReportCard", object_id=str(report.id), details={"event": "published", "revision": revision.version, "student_id": student.id, "term_id": term.id, "average": str(report.overall_average)})
+    for relation in ParentStudent.objects.filter(student=student).select_related("parent__user"):
+        parent = relation.parent.user
+        if getattr(parent, "parent_notification_preferences", None) is None or parent.parent_notification_preferences.results:
+            Notification.objects.get_or_create(recipient=parent, title="Report card published", body=f"A report card for {student.user.get_full_name() or student.user.username} is available.", channel="IN_APP:RESULTS")
+    return JsonResponse({"id": report.id, "revision": revision.version, "status": report.status, "overall_average": str(report.overall_average)})
+
+
+@require_http_methods(["GET"])
+@jwt_login_required
+def report_card_revisions_api(request, student_id, term_id):
+    if not request.user.has_role(*ACADEMIC_ADMIN_ROLES):
+        return JsonResponse({"error": "Only academic administrators can view report-card revisions."}, status=403)
+    revisions = ReportCardRevision.objects.filter(report_card__student_id=student_id, report_card__term_id=term_id).order_by("-version")
+    return JsonResponse({"results": [{"version": item.version, "average": str(item.overall_average), "reason": item.reason, "created_at": item.created_at.isoformat(), "created_by": item.created_by.username if item.created_by else None} for item in revisions]})

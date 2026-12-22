@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BookOpen, CalendarDays, CreditCard, ExternalLink, LayoutDashboard, LogOut, Megaphone, Menu, ScanLine, X } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, CreditCard, ExternalLink, LayoutDashboard, LogOut, Megaphone, Menu, ScanLine, ShieldCheck, Sparkles, Users, X } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabels } from "../config/roles";
 import { api } from "../services/api";
@@ -10,11 +10,16 @@ interface NotificationItem { id: number; title: string; body: string; created_at
 const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
   { to: "/my-records", label: "My records", icon: BookOpen, roles: ["STUDENT"] },
-  { to: "/attendance/scanner", label: "Attendance", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
+  { to: "/practice", label: "Practice", icon: Sparkles, roles: ["STUDENT"] },
+  { to: "/practice/question-bank", label: "Question bank", icon: Sparkles, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
+  { to: "/attendance/scanner", label: "Attendance scanner", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
+  { to: "/attendance/review", label: "Attendance review", icon: ScanLine, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR"] },
   { to: "/academics", label: "Academics", icon: BookOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
   { to: "/scheduling", label: "Schedule & exams", icon: CalendarDays, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "STUDENT", "PARENT"] },
   { to: "/finance", label: "Fees", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT", "STUDENT", "PARENT"] },
   { to: "/announcements", label: "Announcements", icon: Megaphone, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
+  { to: "/parent-portal", label: "Family portal", icon: Users, roles: ["PARENT"] },
+  { to: "/operations", label: "Operations", icon: ShieldCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "HR"] },
 ];
 
 export function AppLayout() {
