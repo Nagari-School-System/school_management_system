@@ -60,7 +60,7 @@ def _attendance_status(scan_time):
 
 
 @transaction.atomic
-def process_barcode_scan(token, device_id="", scanned_at=None):
+def process_barcode_scan(token, device_id="", scanned_at=None, *, arrival_only=False):
     """Process one scanner event for either a student or a staff member."""
     from accounts.models import User
 
@@ -89,14 +89,14 @@ def process_barcode_scan(token, device_id="", scanned_at=None):
             staff=staff, date=scan_date,
             defaults={"clock_in": scan_time, "status": _attendance_status(scan_time), "device_id": device_id},
         )
-        if not created and record.clock_in and not record.clock_out:
+        if not arrival_only and not created and record.clock_in and not record.clock_out:
             record.clock_out = scan_time
             start = datetime.combine(scan_date, record.clock_in)
             end = datetime.combine(scan_date, scan_time)
             record.duration_worked = end - start
             record.save(update_fields=["clock_out", "duration_worked", "updated_at"])
         return {
-            "type": "staff", "created": created, "duplicate": bool(not created and record.clock_out == scan_time),
+            "type": "staff", "created": created, "duplicate": bool(not created and (arrival_only or record.clock_out == scan_time)),
             "name": user.get_full_name() or user.username, "department": staff.department,
             "status": record.status, "clock_in": record.clock_in.isoformat() if record.clock_in else None,
             "clock_out": record.clock_out.isoformat() if record.clock_out else None, "record_id": record.pk,
