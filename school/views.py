@@ -218,6 +218,8 @@ def attendance_review_api(request):
             raise ValueError
     except (AttendanceRecord.DoesNotExist, KeyError, TypeError, ValueError, json.JSONDecodeError):
         return JsonResponse({"error": "A valid record_id and attendance status are required."}, status=400)
+    if status == "ABSENT" and not str(payload.get("notes") or "").strip():
+        return JsonResponse({"error": "An absence reason is required."}, status=400)
     record.status = status
     record.notes = str(payload.get("notes", ""))[:255]
     record.recorded_by = request.user

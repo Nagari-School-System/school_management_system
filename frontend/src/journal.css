@@ -197,3 +197,8 @@ html, body { background: var(--page); }
   .editorial-auth .auth-panel h2 { font-size: 31px; }
   .access-page .access-content h1 { font-size: 43px; }
 }
+
+.handover {padding:1.25rem}
+.handover form,.handover label {display:grid; gap:.8rem; max-width:32rem}
+.handover form {margin-top:1rem}
+.handover label:has(input[type="checkbox"]) {display:flex; align-items:center}
