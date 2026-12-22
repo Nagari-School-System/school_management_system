@@ -8,6 +8,7 @@ import type { Role } from "../types";
 
 interface NotificationItem { id: number; title: string; body: string; created_at: string; read: boolean }
 const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
+  { to: "/admissions", label: "Admissions", icon: BookOpen, roles: ["SUPER_ADMIN", "PRINCIPAL"] },
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR", "STUDENT", "PARENT"] },
   { to: "/my-records", label: "My records", icon: BookOpen, roles: ["STUDENT"] },
   { to: "/practice", label: "Practice", icon: Sparkles, roles: ["STUDENT"] },

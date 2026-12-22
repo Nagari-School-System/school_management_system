@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArrowLeft, Home } from "lucide-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
+import { Admissions } from "./features/admissions/Admissions";
 import { LoginPage } from "./features/auth/LoginPage";
 import { AccessPage } from "./features/auth/AccessPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
@@ -56,6 +57,7 @@ export function App() {
     <Route path="/signup" element={<AccessPage />} />
     <Route path="/" element={<Navigate to="/dashboard" replace />} />
     <Route element={<ProtectedRoute />}><Route element={<AppLayout />}>
+      <Route element={<ProtectedRoute allowedRoles={["SUPER_ADMIN", "PRINCIPAL"]} />}><Route path="/admissions" element={<Admissions />} /></Route>
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}><Route path="/my-records" element={<StudentRecordsPage />} /></Route>
       <Route element={<ProtectedRoute allowedRoles={SCANNER_ROLES} />}><Route path="/attendance/scanner" element={<ScannerPage />} /></Route>

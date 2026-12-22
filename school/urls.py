@@ -10,7 +10,10 @@ from coach.views import review, help_api
 from . import portal_views
 from . import practice_views
 
+from .admissions import admissions
+
 urlpatterns = [
+    path("admissions/", admissions),
     path("finance/invoices/<int:invoice_id>/", change),
     path("finance/arrears/", arrears),
     path("coach/review/<int:question_id>/<int:note_id>/", review),
