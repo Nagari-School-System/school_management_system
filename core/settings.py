@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'accounts.apps.SchoolAdminConfig',
     'django_otp',
     'django_otp.plugins.otp_totp',
+    'examplan',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

@@ -87,6 +87,8 @@ An idempotent `python manage.py seed_sample_school` command exists for the `test
 
 For architecture, all three repositories, deployment flows, ownership, operations and troubleshooting, read the **[Nagari project guide](docs/PROJECT_GUIDE.md)**.
 
+For the complete page-by-page frontend redesign brief, see [Frontend redesign README](docs/FRONTEND_REDESIGN_README.md). It is structured for Google Stitch and includes roles, page content, workflows, states, responsive requirements, and accessibility requirements.
+
 ## Contributing
 
 1. Pick an [assigned issue](https://github.com/Nagari-School-System/school_management_system/issues) and check its dependencies in the [implementation plan](docs/IMPLEMENTATION_PLAN.md). The plan includes future features.

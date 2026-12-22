@@ -11,11 +11,12 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 from accounts.authentication import get_jwt_user, jwt_login_required, jwt_role_required
 from .models import (
     Announcement,
+    AuditLog,
     AttendanceRecord,
     ExamCandidate,
     ExamPaper,
@@ -23,6 +24,8 @@ from .models import (
     Invoice,
     LibraryLoan,
     Notification,
+    ParentStudent,
+    ParentNotificationPreference,
     Room,
     ReportCard,
     SchoolClass,
@@ -181,6 +184,53 @@ def attendance_api(request):
         return JsonResponse({"error": str(error)}, status=400)
 
 
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+@jwt_login_required
+def attendance_review_api(request):
+    if not request.user.has_role(*SCHOOL_LEADS, "TEACHER"):
+        return JsonResponse({"error": "Only teaching staff can review attendance."}, status=403)
+    visible = AttendanceRecord.objects.filter(student__in=visible_students(request.user))
+    if request.user.has_role("TEACHER"):
+        today = timezone.localdate()
+        visible = visible.filter(
+            student__school_class__subject_assignments__teacher__user=request.user,
+            student__school_class__subject_assignments__term__start_date__lte=Least(F("date"), today),
+            student__school_class__subject_assignments__term__end_date__gte=Greatest(F("date"), today),
+        ).distinct()
+    if request.method == "GET":
+        records = visible.select_related("student__user", "recorded_by").order_by("-date", "student__admission_number")
+        if request.GET.get("date"):
+            records = records.filter(date=_parse_date(request.GET["date"]))
+        if request.GET.get("status") in {"PRESENT", "ABSENT", "LATE", "EXCUSED"}:
+            records = records.filter(status=request.GET["status"])
+        return JsonResponse({"results": [{
+            "id": item.id, "student_id": item.student_id, "student": item.student.user.get_full_name() or item.student.user.username,
+            "admission_number": item.student.admission_number, "date": item.date.isoformat(), "status": item.status,
+            "method": item.method, "notes": item.notes, "recorded_by": item.recorded_by.get_full_name() if item.recorded_by else None,
+        } for item in records[:500]]})
+    try:
+        payload = json.loads(request.body or "{}")
+        record = visible.get(pk=int(payload.get("record_id")))
+        status = str(payload.get("status", record.status)).upper()
+        if status not in {"PRESENT", "ABSENT", "LATE", "EXCUSED"}:
+            raise ValueError
+    except (AttendanceRecord.DoesNotExist, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "A valid record_id and attendance status are required."}, status=400)
+    record.status = status
+    record.notes = str(payload.get("notes", ""))[:255]
+    record.recorded_by = request.user
+    record.save(update_fields=["status", "notes", "recorded_by", "updated_at"])
+    AuditLog.objects.create(actor=request.user, action="UPDATE", model_name="AttendanceRecord", object_id=str(record.id), details={"status": status, "notes": "[redacted]"})
+    if status in {"ABSENT", "LATE", "EXCUSED"}:
+        for relation in ParentStudent.objects.filter(student=record.student).select_related("parent__user"):
+            parent = relation.parent.user
+            preferences = ParentNotificationPreference.objects.filter(user=parent).first()
+            if preferences is None or preferences.attendance:
+                Notification.objects.get_or_create(recipient=parent, title="Attendance updated", body=f"{record.student.user.get_full_name() or record.student.user.username}: {status.lower()} on {record.date.isoformat()}.", channel="IN_APP:ATTENDANCE")
+    return JsonResponse({"id": record.id, "status": record.status, "notes": record.notes})
+
+
 @jwt_login_required
 def timetable_api(request, term_id):
     entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user")
@@ -202,6 +252,11 @@ def timetable_api(request, term_id):
         entries = entries.filter(school_class_id__in=class_ids)
     elif school_class:
         entries = entries.filter(school_class_id=school_class)
+    if request.user.has_role(*STAFF_ROLES):
+        if request.GET.get("teacher"):
+            entries = entries.filter(teacher_id=request.GET["teacher"])
+        if request.GET.get("room"):
+            entries = entries.filter(room_id=request.GET["room"])
     return JsonResponse(
         {
             "term": term_id,
@@ -226,7 +281,14 @@ def timetable_api(request, term_id):
                     "class": str(entry.school_class),
                     "class_id": entry.school_class_id,
                     "teacher": entry.teacher.user.get_full_name() or entry.teacher.user.username,
+                    "teacher_id": entry.teacher_id,
                     "room": entry.room.name if entry.room_id else None,
+                    "room_id": entry.room_id,
+                    "entry_id": entry.id,
+                    "locked": entry.locked,
+                    "published": entry.published,
+                    "updated_at": entry.updated_at.isoformat(),
+                    "publication_version": entry.publication_version,
                 }
                 for entry in entries
             ],
@@ -317,6 +379,9 @@ def rooms_api(request):
 
 @jwt_login_required
 def exam_papers_api(request):
+    if request.user.has_role("STUDENT", "PARENT"):
+        from examplan.views import family
+        return family(request)
     staff_view = request.user.has_role(*SCHOOL_LEADS)
     candidates = scoped_candidates(request.user)
     papers = ExamPaper.objects.select_related("subject", "examination", "room").order_by("-exam_date")
@@ -523,6 +588,70 @@ def manual_timetable_entry_api(request):
 
 
 @csrf_exempt
+@require_http_methods(["PATCH"])
+@jwt_role_required(*SCHOOL_LEADS)
+@transaction.atomic
+def edit_timetable_entry_api(request, entry_id):
+    try:
+        payload = json.loads(request.body or "{}")
+        term_id = TimetableEntry.objects.values_list("term_id", flat=True).get(pk=entry_id)
+        Term.objects.select_for_update().get(pk=term_id)
+        entry = TimetableEntry.objects.select_for_update().get(pk=entry_id)
+        expected = payload.get("updated_at")
+        if expected != entry.updated_at.isoformat():
+            return JsonResponse({"error": "This lesson changed since you opened it. Reload before editing.", "current_updated_at": entry.updated_at.isoformat()}, status=409)
+        if set(payload) == {"locked", "updated_at"} and isinstance(payload["locked"], bool):
+            entry.locked = payload["locked"]
+            entry.save()
+            return JsonResponse({"locked": entry.locked, "updated_at": entry.updated_at.isoformat()})
+        if entry.locked:
+            return JsonResponse({"error": "This lesson is locked and cannot be edited."}, status=409)
+        if "weekday" in payload:
+            entry.weekday = int(payload["weekday"])
+        if "period_id" in payload:
+            entry.period = TimetablePeriod.objects.get(pk=payload["period_id"])
+            entry.start_time = entry.period.start_time
+            entry.end_time = entry.period.end_time
+        if "room_id" in payload:
+            entry.room = Room.objects.get(pk=payload["room_id"])
+        entry.publication_version += 1
+        entry.published = False
+        entry.save()
+    except TimetableEntry.DoesNotExist:
+        return JsonResponse({"error": "Lesson not found."}, status=404)
+    except (Room.DoesNotExist, TimetablePeriod.DoesNotExist, ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid schedule edit."}, status=400)
+    except ValidationError as error:
+        messages = [message for values in getattr(error, "message_dict", {}).values() for message in values]
+        return JsonResponse({"error": " ".join(messages or error.messages)}, status=409)
+    return JsonResponse({"id": entry.id, "updated_at": entry.updated_at.isoformat(), "published": entry.published, "publication_version": entry.publication_version})
+
+
+@require_http_methods(["GET"])
+@jwt_role_required(*SCHOOL_LEADS)
+def timetable_preview_api(request, term_id):
+    entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user", "room")
+    if request.GET.get("class"):
+        entries = entries.filter(school_class_id=request.GET["class"])
+    return JsonResponse({"term_id": term_id, "published": all(item.published for item in entries) if entries.exists() else False, "entries": [{"id": item.id, "weekday": item.weekday, "period": item.period.label if item.period_id else None, "subject": item.subject.name, "class": str(item.school_class), "teacher": item.teacher.user.get_full_name() or item.teacher.user.username, "room": item.room.name if item.room_id else None, "locked": item.locked, "published": item.published, "version": item.publication_version} for item in entries]})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@jwt_role_required(*SCHOOL_LEADS)
+@transaction.atomic
+def publish_timetable_api(request, term_id):
+    if not Term.objects.select_for_update().filter(pk=term_id).first():
+        return JsonResponse({"error": "Unknown term."}, status=404)
+    entries = TimetableEntry.objects.filter(term_id=term_id)
+    if not entries.exists():
+        return JsonResponse({"error": "There are no timetable entries to publish."}, status=409)
+    version = max(item.publication_version for item in entries) + 1
+    entries.update(published=True, publication_version=version, updated_at=timezone.now())
+    return JsonResponse({"term_id": term_id, "published": True, "version": version, "entries": entries.count()})
+
+
+@csrf_exempt
 @require_http_methods(["POST"])
 @jwt_role_required(*SCHOOL_LEADS)
 def generate_seating_api(request):
@@ -557,6 +686,9 @@ def generate_seating_api(request):
 
 @jwt_login_required
 def seating_plan_api(request, paper_id):
+    if request.user.has_role("STUDENT", "PARENT"):
+        from examplan.views import family
+        return family(request, paper_id)
     """GET /api/scheduling/seating/<paper_id>/ -> the seating plan, grouped by hall."""
     candidates_query = scoped_candidates(request.user).filter(paper_id=paper_id)
     if not request.user.has_role(*SCHOOL_LEADS) and not candidates_query.exists():

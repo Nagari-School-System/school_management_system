@@ -108,6 +108,7 @@ class StudentProfile(models.Model):
 
 
 class StaffProfile(models.Model):
+    daily_limit = models.PositiveSmallIntegerField(default=8, validators=[MinValueValidator(1)])
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="staff_profile")
     staff_number = models.CharField(max_length=30, unique=True)
     job_title = models.CharField(max_length=100, blank=True)
@@ -200,6 +201,10 @@ class AttendanceRecord(TimestampedModel):
 
 
 class SubjectAssignment(TimestampedModel):
+    required_room_kind = models.CharField(max_length=40, blank=True)
+    doubles = models.BooleanField(default=False)
+    preferred_day = models.PositiveSmallIntegerField(null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)])
     teacher = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="subject_assignments")
     subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="teacher_assignments")
     school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="subject_assignments")
@@ -249,6 +254,9 @@ class Assessment(TimestampedModel):
     max_score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
     weight = models.DecimalField(max_digits=5, decimal_places=2, default=100, validators=[MinValueValidator(0)])
     date = models.DateField(null=True, blank=True)
+    topic = models.ForeignKey(
+        "LearningTopic", on_delete=models.SET_NULL, null=True, blank=True, related_name="assessments"
+    )
 
     class Meta:
         ordering = ["term", "date", "title"]
@@ -268,6 +276,106 @@ class Grade(TimestampedModel):
         return (self.score / self.assessment.max_score * 100) if self.assessment.max_score else 0
 
 
+class LearningTopic(TimestampedModel):
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="learning_topics")
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["subject", "name"], name="unique_learning_topic_subject")]
+        ordering = ["subject__name", "name"]
+
+
+class ReadingPassage(TimestampedModel):
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("APPROVED", "Approved")]
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="reading_passages")
+    topic = models.ForeignKey(LearningTopic, on_delete=models.PROTECT, null=True, blank=True, related_name="reading_passages")
+    title = models.CharField(max_length=160)
+    body = models.TextField()
+    reading_level = models.CharField(max_length=40, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="DRAFT")
+    rights_confirmed = models.BooleanField(default=False)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="reading_passages")
+
+    class Meta:
+        ordering = ["subject__name", "title"]
+
+
+class LessonNote(TimestampedModel):
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("SUBMITTED", "Submitted"), ("APPROVED", "Approved")]
+    topic = models.ForeignKey(LearningTopic, on_delete=models.PROTECT, related_name="lesson_notes")
+    term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="lesson_notes")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="lesson_notes")
+    author = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="lesson_notes")
+    title = models.CharField(max_length=160)
+    content = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="DRAFT")
+    version = models.PositiveIntegerField(default=1)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="approved_lesson_notes")
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+
+class PracticeSet(TimestampedModel):
+    KIND_CHOICES = [("PRACTICE", "Practice"), ("MOCK", "Timed mock")]
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("APPROVED", "Approved"), ("ARCHIVED", "Archived")]
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="practice_sets")
+    topic = models.ForeignKey(LearningTopic, on_delete=models.PROTECT, null=True, blank=True, related_name="practice_sets")
+    title = models.CharField(max_length=160)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default="PRACTICE")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="DRAFT")
+    version = models.PositiveIntegerField(default=1)
+    duration_minutes = models.PositiveIntegerField(null=True, blank=True)
+    source_reference = models.CharField(max_length=255, blank=True)
+    rights_confirmed = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="approved_practice_sets")
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["subject__name", "title", "-version"]
+
+
+class PracticeQuestion(TimestampedModel):
+    practice_set = models.ForeignKey(PracticeSet, on_delete=models.CASCADE, related_name="questions")
+    prompt = models.TextField()
+    options = models.JSONField(default=list, blank=True)
+    answer_key = models.JSONField(default=dict)
+    explanation = models.TextField(blank=True)
+    points = models.PositiveIntegerField(default=1)
+    position = models.PositiveIntegerField(default=1)
+    licensed = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [models.UniqueConstraint(fields=["practice_set", "position"], name="unique_practice_question_position")]
+
+
+class PracticeAttempt(TimestampedModel):
+    STATUS_CHOICES = [("IN_PROGRESS", "In progress"), ("SUBMITTED", "Submitted"), ("TIMED_OUT", "Timed out")]
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="practice_attempts")
+    practice_set = models.ForeignKey(PracticeSet, on_delete=models.PROTECT, related_name="attempts")
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="IN_PROGRESS")
+    started_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    score = models.PositiveIntegerField(null=True, blank=True)
+    max_score = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+
+class PracticeResponse(TimestampedModel):
+    attempt = models.ForeignKey(PracticeAttempt, on_delete=models.CASCADE, related_name="responses")
+    question = models.ForeignKey(PracticeQuestion, on_delete=models.PROTECT, related_name="responses")
+    answer = models.JSONField(default=dict, blank=True)
+    is_correct = models.BooleanField(null=True, blank=True)
+    points_awarded = models.PositiveIntegerField(default=0)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["attempt", "question"], name="unique_attempt_question_response")]
+
+
 class ReportCard(TimestampedModel):
     STATUS_CHOICES = [
         ("DRAFT", "Draft"), ("SUBMITTED", "Submitted"), ("REVIEWED", "Reviewed"),
@@ -279,12 +387,28 @@ class ReportCard(TimestampedModel):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="DRAFT")
     overall_average = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     teacher_comment = models.TextField(blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="published_report_cards")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["student", "term"], name="unique_student_report_card")]
 
 
+class ReportCardRevision(TimestampedModel):
+    report_card = models.ForeignKey(ReportCard, on_delete=models.CASCADE, related_name="revisions")
+    version = models.PositiveIntegerField()
+    overall_average = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    snapshot = models.JSONField(default=dict)
+    reason = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="report_card_revisions")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["report_card", "version"], name="unique_report_card_revision")]
+        ordering = ["-version"]
+
+
 class Room(models.Model):
+    kind = models.CharField(max_length=40, default="classroom")
     name = models.CharField(max_length=80, unique=True)
     capacity = models.PositiveIntegerField(default=30)
     location = models.CharField(max_length=120, blank=True)
@@ -403,6 +527,9 @@ class TimetableEntry(TimestampedModel):
     weekday = models.PositiveSmallIntegerField(choices=WEEKDAYS)
     start_time = models.TimeField()
     end_time = models.TimeField()
+    locked = models.BooleanField(default=False)
+    published = models.BooleanField(default=False)
+    publication_version = models.PositiveIntegerField(default=1)
 
     class Meta:
         ordering = ["weekday", "start_time"]
@@ -448,6 +575,19 @@ class TimetableEntry(TimestampedModel):
                 term_id=self.term_id,
             ).exists():
                 errors["teacher"] = "This teacher is not assigned to the subject and class for this term."
+        rule = SubjectAssignment.objects.filter(teacher_id=self.teacher_id, subject_id=self.subject_id,
+                                                school_class_id=self.school_class_id, term_id=self.term_id).first()
+        if rule:
+            if rule.required_room_kind and (not self.room_id or self.room.kind != rule.required_room_kind):
+                errors["room"] = f"Requires a {rule.required_room_kind} room."
+            if TimetableEntry.objects.filter(term_id=self.term_id, teacher_id=self.teacher_id,
+                    weekday=self.weekday).exclude(pk=self.pk).count() >= rule.teacher.daily_limit:
+                errors["teacher"] = "Teacher daily limit reached."
+            if rule.doubles:
+                previous = TimetableEntry.objects.filter(pk=self.pk).first()
+                if not previous or any(getattr(self, key) != getattr(previous, key) for key in
+                                       ("weekday", "period_id", "room_id", "start_time", "end_time")):
+                    errors["period"] = "Regenerate double periods as a pair."
         if self.period_id and self.teacher_id and TeacherUnavailablePeriod.objects.filter(
             teacher_id=self.teacher_id, weekday=self.weekday, period_id=self.period_id
         ).exists():
@@ -623,6 +763,19 @@ class LeaveRequest(TimestampedModel):
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
 
 
+class StaffPerformanceRecord(TimestampedModel):
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("FINAL", "Final")]
+    staff = models.ForeignKey(StaffProfile, on_delete=models.CASCADE, related_name="performance_records")
+    period = models.DateField(help_text="Review period represented by the first day of the month")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="staff_reviews")
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=6, choices=STATUS_CHOICES, default="DRAFT")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["staff", "period"], name="unique_staff_performance_period")]
+
+
 class PayrollRecord(TimestampedModel):
     staff = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="payroll_records")
     period = models.DateField(help_text="Month represented by the first day of the month")
@@ -657,6 +810,14 @@ class Notification(TimestampedModel):
     body = models.TextField()
     read_at = models.DateTimeField(null=True, blank=True)
     channel = models.CharField(max_length=20, default="IN_APP")
+
+
+class ParentNotificationPreference(TimestampedModel):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="parent_notification_preferences")
+    attendance = models.BooleanField(default=True)
+    results = models.BooleanField(default=True)
+    fees = models.BooleanField(default=True)
+    calendar = models.BooleanField(default=True)
 
 
 class LibraryBook(TimestampedModel):

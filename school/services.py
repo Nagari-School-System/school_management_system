@@ -129,7 +129,7 @@ def generate_timetable(assignments, term, start_time, lesson_minutes=40, weekday
     """Compatibility wrapper around the validated CP-SAT timetable engine."""
     from .scheduling import generate_timetable as generate
 
-    summary = generate(
+    generate(
         term,
         assignments=assignments,
         weekdays=weekdays,
@@ -137,7 +137,7 @@ def generate_timetable(assignments, term, start_time, lesson_minutes=40, weekday
         period_minutes=lesson_minutes,
         day_start=start_time,
     )
-    return list(TimetableEntry.objects.filter(term=term))[: summary["entries_created"]]
+    return list(TimetableEntry.objects.filter(term=term))
 
 
 @transaction.atomic
