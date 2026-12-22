@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
     'accounts.apps.AccountsConfig',
     'school',
+    'fees',
     'accounts.apps.SchoolAdminConfig',
     'django_otp',
     'django_otp.plugins.otp_totp',

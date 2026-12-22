@@ -89,9 +89,14 @@ class AuditLogAdmin(admin.ModelAdmin):
 for _model in (
     Enrollment, AttendanceConfig, AttendanceRecord, StaffAttendance, SubjectAssignment, Assessment, Grade, ReportCard,
     Room, Examination, ExamPaper, ExamCandidate, FeeStructure, Invoice,
-    InvoiceItem, Payment, ParentProfile, ParentStudent, Announcement, Message, LeaveType,
+    InvoiceItem, ParentProfile, ParentStudent, Announcement, Message, LeaveType,
     LeaveRequest, PayrollRecord, Notification, LibraryBook, LibraryLoan, Vehicle,
     TransportRoute, StudentTransport, InventoryItem, StockTransaction, DisciplinaryIncident,
     MedicalRecord, BackupRecord, SystemSetting,
 ):
     admin.site.register(_model)
+
+
+@admin.register(Payment)
+class ReceiptAdmin(AuditLogAdmin):
+    list_display = ("reference", "invoice", "amount", "paid_at")

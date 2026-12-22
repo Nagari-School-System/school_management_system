@@ -1,6 +1,4 @@
-from decimal import Decimal
-
-from django.db.models import Sum
+from fees.views import summary
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
@@ -30,16 +28,14 @@ def invoices_api(request):
         return JsonResponse({"error": "You cannot view invoices."}, status=403)
 
     results = []
-    for invoice in invoices.select_related("term").annotate(paid_amount=Sum("payments__amount")):
-        paid_amount = invoice.paid_amount or Decimal("0")
+    for invoice in invoices.select_related("term"):
         results.append({
             "id": invoice.id,
             "number": invoice.number,
             "term": str(invoice.term),
             "status": invoice.status,
             "total": str(invoice.total),
-            "paid": str(paid_amount),
-            "balance": str(invoice.total - paid_amount),
+            **summary(invoice),
             "due_date": invoice.due_date.isoformat() if invoice.due_date else None,
         })
 

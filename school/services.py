@@ -163,7 +163,7 @@ def record_payment(invoice, amount, method, reference, received_by=None, paid_at
         raise ValidationError("This invoice has been cancelled and cannot receive payments.")
     if amount <= 0:
         raise ValidationError("Payment amount must be positive.")
-    paid = invoice.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    paid = invoice.payments.filter(reversal__isnull=True).aggregate(total=Sum("amount"))["total"] or Decimal("0")
     outstanding = invoice.total - paid
     if amount > outstanding:
         raise ValidationError("Payment exceeds the invoice balance.")
