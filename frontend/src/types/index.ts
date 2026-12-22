@@ -2,6 +2,7 @@ export type Role = "SUPER_ADMIN" | "PRINCIPAL" | "TEACHER" | "ACCOUNTANT" | "HR"
 
 // Mirrors accounts/serializers.py:serialize_user() exactly.
 export interface AuthenticatedUser {
+  mfa_pending?: boolean;
   id: number;
   username: string;
   email: string;
@@ -22,6 +23,7 @@ export interface TokenPair {
 }
 
 export interface UserSession {
+  mfaPending?: boolean;
   username: string;
   displayName: string;
   role: Role;

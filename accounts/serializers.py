@@ -4,7 +4,7 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer, TokenRefreshSerializer
 
-from .mfa import privileged, valid_factor, verify_factor
+from .mfa import pending_enrollment, requires_factor, valid_factor, verify_factor
 from .models import User
 
 
@@ -28,6 +28,7 @@ def serialize_user(user):
         "profile_id": profile_id,
         "profile_type": profile_type,
         "is_active": user.is_active,
+        "mfa_pending": pending_enrollment(user),
     }
 
 
@@ -52,7 +53,7 @@ class SchoolTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         TokenObtainSerializer.validate(self, attrs)
         device_id = None
-        if privileged(self.user):
+        if requires_factor(self.user):
             device_id = verify_factor(self.user, attrs.get("otp"))
             if not device_id:
                 raise AuthenticationFailed("Authenticator or recovery code required.")
@@ -68,6 +69,6 @@ class SchoolRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         token = self.token_class(attrs["refresh"])
         user = User.objects.filter(pk=token["user_id"], is_active=True).first()
-        if not user or (privileged(user) and not valid_factor(user, token.get("factor"))):
+        if not user or (requires_factor(user) and not valid_factor(user, token.get("factor"))):
             raise AuthenticationFailed("Sign in again.")
         return super().validate(attrs)

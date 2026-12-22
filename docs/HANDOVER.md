@@ -23,12 +23,12 @@ The release coordinator schedules a private staging session by role. Give each t
 ## Open gates and approvals
 
 - Phase 0 planning approved per [decision register](decisions.md). Production decisions D01–D09 remain pending.
-- Phase 1 awaits admissions acceptance, the operator enrollment window and reader commissioning. Review #21 and #22 together. Legacy privileged sessions will require fresh MFA.
+- Phase 1 awaits admissions acceptance, the operator enrollment window and reader commissioning. Review #21 and #22 together. Existing eligible accounts transition individually under the [enrollment runbook](AUTH.md). Password-only sessions end at enrollment.
 - Phase 2 awaits safeguarding and registrar approval. The integration uses the timestamped queue from #24 instead of the older token-only retry. No raw-token queue migration is provided. Test offline conflict review and collection screens before enabling either flag.
 - Phase 3 awaits academic review of the published timetable, hall adjacency exceptions, roster accuracy and simultaneous booking tests on PostgreSQL.
 - Phase 4 awaits finance reconciliation against approved fixtures and family access review. The combined parent summary excludes reversed payments.
 - Phase 5 awaits teacher sample approval and school consent rules. Keep both coach flags disabled. Only a local deterministic provider has been tested.
-- Phase 6 awaits operations training and a hosted restore drill. The open integration risks are unverified PostgreSQL concurrency, deployment configuration and device compatibility. No known failing local tests remain. Silver's issues #6, #10, #12 and #16 require separate owner acceptance. Phase 7 remains deferred.
+- Phase 6 awaits operations training and a hosted restore drill. The open integration risks are unverified PostgreSQL concurrency, deployment configuration and device compatibility. No known failing local tests remain. Issues #3, #6, #7 and #10 have implementation evidence in the verification matrix. School acceptance is separate. Phase 7 remains deferred.
 - The school head and release coordinator record final go/no-go only after all applicable owners sign. A failed check, missing evidence or unresolved access issue keeps the release on hold.
 
 ## Hosted recovery procedure

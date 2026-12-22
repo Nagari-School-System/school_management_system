@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.admin import AdminSite
 from django.contrib.admin.forms import AdminAuthenticationForm
 
-from .mfa import valid_factor, verify_factor
+from .mfa import pending_enrollment, valid_factor, verify_factor
 
 
 def admin_role(user):
@@ -10,12 +10,15 @@ def admin_role(user):
 
 
 class AdminLogin(AdminAuthenticationForm):
-    otp = forms.CharField(label="Authenticator or recovery code", widget=forms.PasswordInput, max_length=64)
+    otp = forms.CharField(required=False, label="Authenticator or recovery code", widget=forms.PasswordInput, max_length=64)
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if not admin_role(user):
             raise forms.ValidationError("This account does not have school administration access.")
+        if pending_enrollment(user):
+            self.request.session.pop("admin_factor", None)
+            return
         device_id = verify_factor(user, self.cleaned_data.get("otp"))
         if not device_id:
             raise forms.ValidationError("A valid authenticator or recovery code is required.")
@@ -30,5 +33,5 @@ class SchoolAdminSite(AdminSite):
         return (
             super().has_permission(request)
             and admin_role(request.user)
-            and valid_factor(request.user, request.session.get("admin_factor"))
+            and (pending_enrollment(request.user) or valid_factor(request.user, request.session.get("admin_factor")))
         )

@@ -79,7 +79,12 @@ export function AppLayout() {
         <div className="topbar-title"><button type="button" className="mobile-menu-button icon-button" aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? <X size={20} /> : <Menu size={20} />}</button><h1>{user?.role === "STUDENT" ? "Student portal" : pageTitle}</h1></div>
         <div className="topbar-actions"><span className="topbar-identity">{displayName}<span>{user ? roleLabels[user.role] : ""}</span></span><div className="notification-wrap"><button className="icon-button notification-button" aria-label={unreadCount ? `${unreadCount} unread notifications` : "Notifications"} aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={19} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}</button>{notificationsOpen && <div className="notification-panel" role="region" aria-label="Notifications"><div className="notification-heading"><strong>Notifications</strong><button type="button" className="panel-close" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><X size={16} /></button></div>{notifications.length === 0 ? <p className="quiet-state">Youâ€™re all caught up.</p> : notifications.map((item) => <button key={item.id} type="button" className={item.read ? "notification-item read" : "notification-item"} onClick={() => markRead(item)}><b>{item.title}</b><span>{item.body}</span><small>{new Date(item.created_at).toLocaleString()}</small></button>)}</div>}</div></div>
       </header>
-      <div className="page-content" id="page-content"><Outlet /></div>
+      <div className="page-content" id="page-content">
+        {user?.mfaPending && <aside role="status" className="notice-card">
+          Authenticator setup pending. Arrange a private setup with your school operator.
+          After setup, sign in again with a fresh code. Never send anyone your setup key or recovery code.
+        </aside>}
+        <Outlet /></div>
     </main>
   </div>;
 }

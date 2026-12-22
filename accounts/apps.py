@@ -5,6 +5,9 @@ from django.contrib.admin.apps import AdminConfig
 class AccountsConfig(AppConfig):
     name = "accounts"
 
+    def ready(self):
+        from . import enrollment_signals  # noqa: F401
+
 
 class SchoolAdminConfig(AdminConfig):
     default_site = "accounts.site.SchoolAdminSite"

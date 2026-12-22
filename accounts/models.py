@@ -55,3 +55,11 @@ class SchoolCard(models.Model):
             models.UniqueConstraint(fields=["holder"], condition=models.Q(retired_at=None),
                                     name="one_live_card_per_holder")
         ]
+
+
+class PendingEnrollment(models.Model):
+    """One-time migration roster. Never created by login or account provisioning."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    role = models.CharField(max_length=20)
+    is_staff = models.BooleanField()
+    is_superuser = models.BooleanField()

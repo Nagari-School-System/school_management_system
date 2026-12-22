@@ -28,10 +28,12 @@ class Command(BaseCommand):
         recovery = "R-" + secrets.token_urlsafe(20)
         with transaction.atomic():
             account = User.objects.select_for_update().get(pk=user.pk)
+            if not account.is_active or not privileged(account):
+                raise CommandError("Account changed. Check eligibility again.")
             existing = TOTPDevice.objects.filter(user=account)
             if existing.exists() and not replace:
                 raise CommandError("Already enrolled. Verify identity before using --replace.")
-            if not device.verify_token(code):
+            if len(code) != 6 or not code.isascii() or not code.isdecimal() or not device.verify_token(code):
                 raise CommandError("Verification failed. No changes saved.")
             existing.exclude(pk=device.pk).delete()
             account.recovery_hash = make_password(recovery)

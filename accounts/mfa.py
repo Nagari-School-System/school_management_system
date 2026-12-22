@@ -2,7 +2,20 @@ from django.contrib.auth.hashers import check_password
 from django.db import transaction
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from .models import User
+from .models import PendingEnrollment, User
+
+
+def pending_enrollment(user):
+    return (
+        user.is_active and privileged(user)
+        and PendingEnrollment.objects.filter(user=user, role=user.role, is_staff=user.is_staff,
+                                             is_superuser=user.is_superuser).exists()
+        and not TOTPDevice.objects.filter(user=user, confirmed=True).exists()
+    )
+
+
+def requires_factor(user):
+    return privileged(user) and not pending_enrollment(user)
 
 
 def privileged(user):

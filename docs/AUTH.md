@@ -4,14 +4,28 @@ The Django API owns accounts, roles, and student/staff profile links. The portal
 
 ## Enrollment and recovery
 
-SUPER_ADMIN, PRINCIPAL, ACCOUNTANT and every Django staff or superuser account require a password plus a code. A missing enrollment blocks login. Nonprivileged users leave the code field empty.
+SUPER_ADMIN, PRINCIPAL, ACCOUNTANT and every Django staff or superuser account require a password plus a code. New privileged users must enroll before login. Existing users follow the transition below. Nonprivileged users leave the code field empty.
 
 1. In a private terminal install the pinned dependencies and run `python manage.py migrate`. Confirm the target database. Verify the user's identity independently with the school before provisioning or replacing a device.
 2. Run `python manage.py enroll_mfa USERNAME`. Have the user enter the displayed setup key in a time-based authenticator using six digits and a 30-second period. Enter the current code at the hidden prompt. An unsuccessful verification rolls back the change.
 3. Store the single-use recovery code separately. Avoid shared terminals, recorded shell output and screenshots. Use a fresh code at the next login. The portal sends `username`, `password` and `otp` to `POST /api/token/`. Invalid credentials return 401. Django admin accepts the same second factor.
 4. For a lost phone, use the recovery code in the same field with the password. Then arrange verified replacement with `python manage.py enroll_mfa USERNAME --replace`. Use supervised replacement if both factors are lost. This rotates the device and recovery code. Existing privileged JWTs and admin sessions tied to the previous device stop working. Recovery alone does not rotate a lost device.
 
-**Deployment** — Schedule an enrollment window before merging. Main deploys automatically. Ensure an operator can access the management command on the target release and arrange a private channel for enrollment. Migrate, enroll an administrator first and verify both login surfaces before enrolling the remaining privileged accounts. Existing password-only privileged sessions cannot continue. Protect database access and backups because the authenticator seed is stored in the OTP device table. Recovery codes are hashed. If enrollment fails, hold privileged traffic and correct the provisioning problem. Rolling back to the previous application restores password-only login, so keep privileged routes restricted during any rollback. Preserve the additive schema.
+## Upgrade from password-only accounts
+
+Main deploys automatically. Before merging, verify access to a private operator terminal, back up the database, pause account changes through migration and check who currently needs Django admin. In a private shell on the old release run the following count. A nonzero result means some staff will retain portal access but lose Django admin under the leadership rule. Review their duties before deploying. Do not grant broad roles to work around the rule.
+
+```sh
+python manage.py shell -c "from accounts.models import User; print(User.objects.filter(is_active=True,is_staff=True,is_superuser=False).exclude(role__in=['SUPER_ADMIN','PRINCIPAL']).count())"
+```
+
+The repository build.sh runs migrate before serving new code. Verify this is also true for your host. Migration accounts.0005 records only active, already privileged users without a confirmed device or recovery hash. It preserves password login and refresh for those users at their existing role and flags. New accounts and newly elevated accounts get no exception. Do not reverse and replay the roster migration.
+
+1. Run `python manage.py mfa_status` privately after migration. Counts cover active accounts. Investigate blocked users and staff outside admin policy. Use a private management shell with `from accounts.models import PendingEnrollment` and `PendingEnrollment.objects.values_list("user__username", flat=True)` to coordinate setup. Keep the list out of tickets and logs.
+2. Start with one eligible staff administrator. Verify the password-only transition in the portal and admin, then follow the supervised enrollment steps above. A failed challenge leaves the original access intact. Verified setup ends the exception and invalidates password-only tokens and admin sessions immediately. Test both logins using distinct fresh codes. Maintain a second verified operator for recovery.
+3. Complete each remaining enrollment promptly. There is no automatic deadline. Unenrolled roster members retain password-only access until setup, deactivation or a privilege change. Run `python manage.py mfa_status --check` until it succeeds with no pending or blocked accounts and at least one enrolled administrator. Separately confirm admin restrictions are intended. Removing a device does not restore the exception. Use supervised replacement for lost devices.
+4. Keep backups and device keys private. If migration fails, stop deployment and preserve the prior database and application together. If a rollback to password-only code becomes necessary, restrict privileged traffic. Never clear devices or re-create the transition roster to recover access.
+
 
 ## Portal permissions
 
@@ -40,7 +54,7 @@ Google sign-in should exchange a Google identity token with the Django API, veri
 
 ## Card lifecycle
 
-Run migrations before opening Users → Manage cards in Django admin. Each existing nonempty barcode is backfilled unchanged. New accounts receive a code automatically. Link a staff or student profile before printing. Use Print or Reprint, then print the PNG at a size the school reader can resolve. Print counts represent generated images. Verify one sample with the actual reader before bulk issuance.
+Run migrations before opening Users â†’ Manage cards in Django admin. Each existing nonempty barcode is backfilled unchanged. New accounts receive a code automatically. Link a staff or student profile before printing. Use Print or Reprint, then print the PNG at a size the school reader can resolve. Print counts represent generated images. Verify one sample with the actual reader before bulk issuance.
 
 Replace invalidates the old card and issues a new one. Revoke leaves no valid code until Issue. A stale form fails and must be refreshed. Operations require an authorized school administrator and are audited without token values. Keep images private. Only Code 128 is generated. Scanner clients must report the symbology when available. Raw keyboard readers send only text and cannot distinguish the same text copied into a QR code. Keep QR disabled on readers under D01.
 

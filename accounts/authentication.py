@@ -11,7 +11,7 @@ keep using DRF machinery directly.
 import functools
 
 from rest_framework.exceptions import AuthenticationFailed
-from .mfa import privileged, valid_factor
+from .mfa import requires_factor, valid_factor
 
 from django.http import JsonResponse
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -20,7 +20,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 class SchoolJWTAuthentication(JWTAuthentication):
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
-        if privileged(user) and not valid_factor(user, validated_token.get("factor")):
+        if requires_factor(user) and not valid_factor(user, validated_token.get("factor")):
             raise AuthenticationFailed("Sign in again.")
         return user
 
