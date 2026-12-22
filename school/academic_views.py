@@ -8,6 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from accounts.authentication import jwt_login_required
+from .publication import grade_rows
 from .models import Assessment, AuditLog, Grade, LearningTopic, LessonNote, Notification, ParentStudent, ReportCard, ReportCardRevision, SchoolClass, StaffProfile, StudentProfile, Subject, SubjectAssignment, Term
 
 
@@ -274,6 +275,7 @@ def approve_lesson_note_api(request, note_id):
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_login_required
+@transaction.atomic
 def publish_report_card_api(request):
     if not request.user.has_role(*ACADEMIC_ADMIN_ROLES):
         return JsonResponse({"error": "Only academic administrators can publish report cards."}, status=403)
@@ -281,7 +283,7 @@ def publish_report_card_api(request):
     if not isinstance(payload, dict) or not payload.get("student_id") or not payload.get("term_id"):
         return JsonResponse({"error": "student_id and term_id are required."}, status=400)
     try:
-        student = StudentProfile.objects.get(pk=payload["student_id"])
+        student = StudentProfile.objects.select_for_update().get(pk=payload["student_id"])
         term = Term.objects.get(pk=payload["term_id"])
     except (StudentProfile.DoesNotExist, Term.DoesNotExist, ValueError, TypeError):
         return JsonResponse({"error": "Student or term not found."}, status=404)
@@ -292,7 +294,9 @@ def publish_report_card_api(request):
         return JsonResponse({"error": "Every assessment needs a score before publication.", "missing_assessment_ids": missing}, status=409)
     weighted_total = sum((grade.score / grade.assessment.max_score * grade.assessment.weight for grade in grades.values() if grade.assessment.max_score), Decimal("0"))
     total_weight = sum((grade.assessment.weight for grade in grades.values() if grade.assessment.max_score), Decimal("0"))
-    average = (weighted_total / total_weight * 100) if total_weight else Decimal("0")
+    if not total_weight:
+        return JsonResponse({"error": "Publication requires a positive assessment weight."}, status=409)
+    average = weighted_total / total_weight * 100
     report, _ = ReportCard.objects.get_or_create(student=student, term=term)
     report.overall_average = average.quantize(Decimal("0.01"))
     report.published = True
@@ -307,9 +311,9 @@ def publish_report_card_api(request):
         overall_average=report.overall_average,
         reason=str(payload.get("correction_reason", "")),
         created_by=request.user,
-        snapshot={"average": str(report.overall_average), "assessment_ids": [item.id for item in assessments]},
+        snapshot={"grades": grade_rows(grades.values()), "average": str(report.overall_average), "assessment_ids": [item.id for item in assessments]},
     )
-    AuditLog.objects.create(actor=request.user, action="UPDATE", model_name="ReportCard", object_id=str(report.id), details={"event": "published", "revision": revision.version, "student_id": student.id, "term_id": term.id, "average": str(report.overall_average)})
+    AuditLog.objects.create(actor=request.user, action="UPDATE", model_name="ReportCard", object_id=str(report.id), details={"event": "published", "revision": revision.version, "student_id": student.id, "term_id": term.id, "average": "[redacted]"})
     for relation in ParentStudent.objects.filter(student=student).select_related("parent__user"):
         parent = relation.parent.user
         if getattr(parent, "parent_notification_preferences", None) is None or parent.parent_notification_preferences.results:

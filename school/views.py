@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from accounts.authentication import get_jwt_user, jwt_login_required, jwt_role_required
+from .publication import released_grades
 from .models import (
     Announcement,
     AuditLog,
@@ -153,7 +154,7 @@ def attendance_api(request):
                         "date": record.date.isoformat(),
                         "status": record.status,
                         "method": record.method,
-                        "notes": record.notes,
+                        "notes": record.notes if request.user.has_role(*STAFF_ROLES) else "",
                     }
                     for record in records[:500]
                 ]
@@ -307,10 +308,6 @@ def student_portal_api(request, student_id):
     if request.user.has_role("TEACHER") or not visible_students(request.user).filter(pk=student.pk).exists():
         return JsonResponse({"error": "You cannot view this student's portal."}, status=403)
     attendance = AttendanceRecord.objects.filter(student=student)
-    published_terms = ReportCard.objects.filter(student=student, published=True).values("term_id")
-    grades = Grade.objects.filter(student=student, assessment__term_id__in=published_terms).select_related(
-        "assessment__subject", "assessment__term"
-    ).order_by("assessment__subject__name")
     loans = LibraryLoan.objects.filter(borrower=student.user).select_related("book").order_by("-borrowed_at")[:10]
     transport = StudentTransport.objects.filter(student=student, active=True).select_related("route").first()
     return JsonResponse(
@@ -330,16 +327,7 @@ def student_portal_api(request, student_id):
             "invoices": list(
                 Invoice.objects.filter(student=student).values("number", "total", "status", "due_date")
             ),
-            "grades": [
-                {
-                    "subject": grade.assessment.subject.name,
-                    "assessment": grade.assessment.title,
-                    "score": str(grade.score),
-                    "max_score": str(grade.assessment.max_score),
-                    "term": str(grade.assessment.term),
-                }
-                for grade in grades
-            ],
+            "grades": released_grades(student),
             "library_loans": [
                 {"title": loan.book.title, "due_date": loan.due_date.isoformat(), "status": loan.status}
                 for loan in loans

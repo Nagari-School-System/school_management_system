@@ -1,6 +1,6 @@
 # Acceptance and recovery record
 
-**Decision on 22 December 2026 — no-go for production.** The local synthetic rehearsal passed. No school approval, off-site restore, hosted deployment or end-user training is implied. The integration branch combines PRs #21–#28 for review, including Silver's #22. Do not deploy it while the gates below are unresolved.
+**Decision on 22 December 2026 — no-go for production.** The local synthetic rehearsal passed. No school approval, off-site restore, hosted deployment or end-user training is implied. The integration branch combines PRs #21–#28 and #30 for review, including Silver's #22. See the [verification matrix](VERIFICATION.md). Do not deploy it while the gates below are unresolved.
 
 ## Evidence and limitations
 

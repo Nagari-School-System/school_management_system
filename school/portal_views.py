@@ -3,10 +3,12 @@ import json
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from accounts.authentication import jwt_login_required
+from .publication import released_grades
 from .models import (
     AttendanceRecord,
     DisciplinaryIncident,
@@ -46,7 +48,6 @@ def _student_summary(student):
             "status": invoice.status,
             "due_date": invoice.due_date.isoformat() if invoice.due_date else None,
         })
-    grades = student.grades.filter(assessment__term__report_cards__student=student, assessment__term__report_cards__published=True)
     return {
         "id": student.id,
         "name": student.user.get_full_name() or student.user.username,
@@ -58,16 +59,7 @@ def _student_summary(student):
             "late": attendance.filter(status="LATE").count(),
             "excused": attendance.filter(status="EXCUSED").count(),
         },
-        "grades": [
-            {
-                "subject": grade.assessment.subject.name,
-                "assessment": grade.assessment.title,
-                "score": str(grade.score),
-                "max_score": str(grade.assessment.max_score),
-            }
-            for grade in grades.select_related("assessment__subject")[:100]
-        ],
-        "invoices": invoice_rows,
+        "grades": released_grades(student),
         "library": [
             {"title": loan.book.title, "due_date": loan.due_date.isoformat(), "status": loan.status}
             for loan in LibraryLoan.objects.filter(borrower=student.user).select_related("book").order_by("-borrowed_at")[:10]
@@ -223,6 +215,7 @@ def _operations_user(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_login_required
+@transaction.atomic
 def operations_leave_api(request):
     if not _operations_user(request):
         return JsonResponse({"error": "You cannot manage leave records."}, status=403)
@@ -233,7 +226,7 @@ def operations_leave_api(request):
         leave_type = LeaveType.objects.get(pk=int(payload.get("leave_type_id")))
         start = date.fromisoformat(payload["start_date"])
         end = date.fromisoformat(payload["end_date"])
-        staff = StaffProfile.objects.get(pk=staff_id)
+        staff = StaffProfile.objects.select_for_update().get(pk=staff_id)
     except (KeyError, TypeError, ValueError, LeaveType.DoesNotExist, StaffProfile.DoesNotExist, json.JSONDecodeError):
         return JsonResponse({"error": "staff_id, leave_type_id and valid start/end dates are required."}, status=400)
     if end < start:
@@ -275,10 +268,11 @@ def inventory_transaction_api(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_login_required
+@transaction.atomic
 def library_return_api(request, loan_id):
     if not _operations_user(request):
         return JsonResponse({"error": "You cannot manage library loans."}, status=403)
-    loan = LibraryLoan.objects.filter(pk=loan_id).first()
+    loan = LibraryLoan.objects.select_for_update().filter(pk=loan_id).first()
     if loan is None:
         return JsonResponse({"error": "Library loan not found."}, status=404)
     if loan.status == "RETURNED":
@@ -312,7 +306,7 @@ def transport_assignment_api(request, student_id):
 @require_http_methods(["GET"])
 @jwt_login_required
 def sensitive_student_records_api(request, student_id):
-    if not _operations_user(request):
+    if not request.user.has_role("SUPER_ADMIN", "PRINCIPAL"):
         return JsonResponse({"error": "Sensitive records are restricted to operations roles."}, status=403)
     student = StudentProfile.objects.filter(pk=student_id).first()
     if student is None:

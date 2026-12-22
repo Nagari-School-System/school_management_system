@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 
 from accounts.authentication import jwt_login_required
+from .publication import released_grades
 from .models import ExamCandidate, LearningTopic, PracticeAttempt, PracticeQuestion, PracticeResponse, PracticeSet, ReadingPassage, Subject, SubjectAssignment
 
 
@@ -29,7 +30,7 @@ def _question_payload(question, response=None, reviewed=False):
         "id": question.id,
         "position": question.position,
         "prompt": question.prompt,
-        "options": question.options,
+        "options": question.options if len(question.options) > 1 else [],
         "points": question.points,
         "answer": response.answer if response else None,
     }
@@ -80,6 +81,8 @@ def practice_admin_sets_api(request):
         return JsonResponse({"error": "You cannot manage the question bank."}, status=403)
     if request.method == "GET":
         sets = PracticeSet.objects.select_related("subject", "topic", "approved_by").all()
+        if request.user.has_role("TEACHER"):
+            sets = sets.filter(subject__teacher_assignments__teacher__user=request.user).distinct()
         return JsonResponse({
             "subjects": [{"id": item.id, "name": item.name} for item in Subject.objects.order_by("name")],
             "topics": [{"id": item.id, "name": item.name, "subject_id": item.subject_id} for item in LearningTopic.objects.order_by("subject__name", "name")],
@@ -98,7 +101,12 @@ def practice_admin_sets_api(request):
         return JsonResponse({"error": "The topic must belong to the selected subject."}, status=400)
     if request.user.has_role("TEACHER") and not SubjectAssignment.objects.filter(teacher=getattr(request.user, "staff_profile", None), subject=subject).exists():
         return JsonResponse({"error": "Teachers may only create sets for assigned subjects."}, status=403)
-    item = PracticeSet.objects.create(subject=subject, topic=topic, title=str(payload["title"]).strip(), kind=payload["kind"], duration_minutes=payload.get("duration_minutes"), source_reference=str(payload.get("source_reference", "")), rights_confirmed=bool(payload.get("rights_confirmed", False)) if request.user.has_role(*PRACTICE_ADMIN_ROLES[:2]) else False)
+    if payload["kind"] == "MOCK" and (type(payload.get("duration_minutes")) is not int or
+                                      not 1 <= payload["duration_minutes"] <= 300):
+        return JsonResponse({"error": "Choose a duration between 1 and 300 minutes."}, status=400)
+    title = str(payload["title"]).strip()
+    previous = PracticeSet.objects.filter(subject=subject, title=title).order_by("-version").first()
+    item = PracticeSet.objects.create(version=previous.version + 1 if previous else 1, subject=subject, topic=topic, title=str(payload["title"]).strip(), kind=payload["kind"], duration_minutes=payload.get("duration_minutes"), source_reference=str(payload.get("source_reference", "")), rights_confirmed=bool(payload.get("rights_confirmed", False)) if request.user.has_role(*PRACTICE_ADMIN_ROLES[:2]) else False)
     return JsonResponse({"id": item.id, "status": item.status}, status=201)
 
 
@@ -117,6 +125,13 @@ def practice_question_api(request, set_id):
     payload = _body(request)
     if not isinstance(payload, dict) or not payload.get("prompt") or "answer_key" not in payload:
         return JsonResponse({"error": "prompt and answer_key are required."}, status=400)
+    if practice_set.status != "DRAFT" or practice_set.attempts.exists():
+        return JsonResponse({"error": "Create a new draft version before changing approved content."}, status=409)
+    choices = payload.get("options", [])
+    if not isinstance(choices, list) or (choices and (
+            not all(isinstance(option, str) for option in choices)
+            or len(set(choices)) < 2 or payload["answer_key"] not in choices)):
+        return JsonResponse({"error": "Supply distinct choices including the correct answer or leave empty."}, status=400)
     position = practice_set.questions.count() + 1
     question = PracticeQuestion.objects.create(practice_set=practice_set, position=position, prompt=str(payload["prompt"]), options=payload.get("options", []), answer_key=payload["answer_key"], explanation=str(payload.get("explanation", "")), points=int(payload.get("points", 1)), licensed=bool(payload.get("licensed", False)))
     return JsonResponse({"id": question.id, "position": question.position}, status=201)
@@ -132,13 +147,18 @@ def approve_practice_set_api(request, set_id):
         practice_set = PracticeSet.objects.get(pk=set_id)
     except PracticeSet.DoesNotExist:
         return JsonResponse({"error": "Practice set not found."}, status=404)
+    if practice_set.status != "DRAFT":
+        return JsonResponse({"error": "Only drafts can be approved."}, status=409)
     questions = practice_set.questions.all()
+    payload = _body(request)
+    if isinstance(payload, dict) and payload.get("rights_confirmed") is True:
+        practice_set.rights_confirmed = True
     if not practice_set.rights_confirmed or not questions.exists() or not all(item.licensed for item in questions):
         return JsonResponse({"error": "Confirm content rights and license every question before approval."}, status=409)
     practice_set.status = "APPROVED"
     practice_set.approved_by = request.user
     practice_set.approved_at = timezone.now()
-    practice_set.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+    practice_set.save(update_fields=["status", "rights_confirmed", "approved_by", "approved_at", "updated_at"])
     return JsonResponse({"id": practice_set.id, "status": practice_set.status})
 
 
@@ -189,9 +209,11 @@ def weekly_plan_api(request):
     if student is None:
         return JsonResponse({"error": "Only students can view a weekly plan."}, status=403)
     weak = []
-    for grade in student.grades.select_related("assessment__subject", "assessment__topic").filter(assessment__max_score__gt=0):
-        if float(grade.percentage) < 60:
-            weak.append({"subject": grade.assessment.subject.name, "topic": grade.assessment.topic.name if grade.assessment.topic_id else None, "percentage": round(float(grade.percentage), 1)})
+    for grade in released_grades(student):
+        maximum = float(grade["max_score"])
+        if maximum and float(grade["score"]) / maximum < 0.6:
+            weak.append({"subject": grade["subject"], "topic": grade.get("topic"),
+                         "percentage": round(float(grade["score"]) / maximum * 100, 1)})
     seen = set()
     focus = []
     for item in sorted(weak, key=lambda row: row["percentage"]):
@@ -199,8 +221,11 @@ def weekly_plan_api(request):
         if key not in seen:
             seen.add(key)
             focus.append(item)
-    exams = ExamCandidate.objects.filter(student=student, paper__exam_date__gte=timezone.localdate()).select_related("paper__subject", "paper__examination").order_by("paper__exam_date")[:10]
-    exam_dates = [{"subject": item.paper.subject.name, "exam": item.paper.examination.name, "date": item.paper.exam_date.isoformat()} for item in exams]
+    from examplan.views import latest
+    registered = set(ExamCandidate.objects.filter(student=student).values_list("paper_id", flat=True))
+    exam_dates = sorted([{"subject": paper["subject"], "exam": paper["examination"], "date": paper["start"][:10]}
+                         for plan in latest() for paper in plan.papers if paper["id"] in registered
+                         and paper["start"][:10] >= timezone.localdate().isoformat()], key=lambda item: item["date"])[:10]
     return JsonResponse({"week_start": timezone.localdate().isoformat(), "focus_topics": focus[:8], "exam_dates": exam_dates, "suggestions": ["Review one weak topic for 20 minutes.", "Complete an approved practice set, then read the explanations.", "Use a timed mock only after reviewing the related topic."]})
 
 
@@ -210,15 +235,21 @@ def teacher_summary_api(request):
     if not request.user.has_role("TEACHER", "SUPER_ADMIN", "PRINCIPAL"):
         return JsonResponse({"error": "Only teaching staff can view class summaries."}, status=403)
     class_id = request.GET.get("class_id")
-    if not class_id:
+    if not class_id or not class_id.isdecimal():
         return JsonResponse({"error": "class_id is required."}, status=400)
     if request.user.has_role("TEACHER") and not SubjectAssignment.objects.filter(teacher=getattr(request.user, "staff_profile", None), school_class_id=class_id).exists():
         return JsonResponse({"error": "This class is outside your assignment."}, status=403)
-    from django.db.models import Avg
     rows = []
     topics = LearningTopic.objects.filter(assessments__school_class_id=class_id).distinct().select_related("subject")
     for topic in topics:
-        grades = topic.assessments.filter(school_class_id=class_id, max_score__gt=0).values("grades__score", "max_score")
+        assessments = topic.assessments.filter(school_class_id=class_id, max_score__gt=0)
+        if request.user.has_role("TEACHER"):
+            terms = SubjectAssignment.objects.filter(teacher=request.user.staff_profile,
+                    subject=topic.subject, school_class_id=class_id).values("term_id")
+            assessments = assessments.filter(term_id__in=terms)
+            if not assessments.exists():
+                continue
+        grades = assessments.values("grades__score", "max_score")
         values = [float(row["grades__score"]) / float(row["max_score"]) * 100 for row in grades if row["grades__score"] is not None]
         rows.append({"topic": topic.name, "subject": topic.subject.name, "average_percentage": round(sum(values) / len(values), 1) if values else None, "responses": len(values)})
     return JsonResponse({"class_id": int(class_id), "topics": rows})
@@ -269,14 +300,17 @@ def practice_attempts_api(request):
 @csrf_exempt
 @require_http_methods(["GET", "PATCH"])
 @jwt_login_required
+@transaction.atomic
 def practice_attempt_api(request, attempt_id):
     student = _student(request)
     if student is None:
         return JsonResponse({"error": "Only students can access practice attempts."}, status=403)
     try:
-        attempt = PracticeAttempt.objects.select_related("practice_set", "practice_set__subject").prefetch_related("responses__question").get(pk=attempt_id, student=student)
+        attempt = PracticeAttempt.objects.select_for_update().select_related("practice_set", "practice_set__subject").prefetch_related("responses__question").get(pk=attempt_id, student=student)
     except PracticeAttempt.DoesNotExist:
         return JsonResponse({"error": "Attempt not found."}, status=404)
+    if attempt.practice_set.status != "APPROVED" or not attempt.practice_set.rights_confirmed:
+        return JsonResponse({"error": "Practice material withdrawn."}, status=403)
     _expire_if_needed(attempt)
     if request.method == "GET":
         return JsonResponse(_attempt_payload(attempt, attempt.status != "IN_PROGRESS"))
@@ -302,14 +336,17 @@ def practice_attempt_api(request, attempt_id):
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_login_required
+@transaction.atomic
 def submit_practice_attempt_api(request, attempt_id):
     student = _student(request)
     if student is None:
         return JsonResponse({"error": "Only students can submit practice attempts."}, status=403)
     try:
-        attempt = PracticeAttempt.objects.select_related("practice_set").prefetch_related("responses").get(pk=attempt_id, student=student)
+        attempt = PracticeAttempt.objects.select_for_update().select_related("practice_set").prefetch_related("responses").get(pk=attempt_id, student=student)
     except PracticeAttempt.DoesNotExist:
         return JsonResponse({"error": "Attempt not found."}, status=404)
+    if attempt.practice_set.status != "APPROVED" or not attempt.practice_set.rights_confirmed:
+        return JsonResponse({"error": "Practice material withdrawn."}, status=403)
     if attempt.status != "IN_PROGRESS":
         return JsonResponse({"error": "This attempt has already been submitted.", "attempt": _attempt_payload(attempt, True)}, status=409)
     timed_out = _expire_if_needed(attempt)
