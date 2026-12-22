@@ -71,13 +71,32 @@ class TimetableEntryAdmin(admin.ModelAdmin):
     search_fields = ("school_class__name", "subject__name", "teacher__staff_number", "room__name")
 
 
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "actor", "action", "model_name", "object_id")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 # Keep every operational module manageable from the existing Django admin.
 for _model in (
-    Enrollment, AttendanceConfig, AttendanceRecord, StaffAttendance, SubjectAssignment, Assessment, Grade, ReportCard,
+    Enrollment, AttendanceConfig, AttendanceRecord, StaffAttendance, SubjectAssignment, Assessment, Grade,
     Room, Examination, ExamPaper, ExamCandidate, FeeStructure, Invoice,
-    InvoiceItem, Payment, ParentProfile, ParentStudent, Announcement, Message, LeaveType,
-    LeaveRequest, PayrollRecord, AuditLog, Notification, LibraryBook, LibraryLoan, Vehicle,
+    InvoiceItem, ParentProfile, ParentStudent, Announcement, Message, LeaveType,
+    LeaveRequest, PayrollRecord, Notification, LibraryBook, LibraryLoan, Vehicle,
     TransportRoute, StudentTransport, InventoryItem, StockTransaction, DisciplinaryIncident,
     MedicalRecord, BackupRecord, SystemSetting,
 ):
     admin.site.register(_model)
+
+
+@admin.register(Payment)
+class ReceiptAdmin(AuditLogAdmin):
+    list_display = ("reference", "invoice", "amount", "paid_at")

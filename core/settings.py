@@ -42,9 +42,15 @@ if not DEBUG and SECRET_KEY == "django-insecure-development-only-key":
 
 INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
-    'accounts',
+    'accounts.apps.AccountsConfig',
     'school',
-    'django.contrib.admin',
+    'gate',
+    'fees',
+    'accounts.apps.SchoolAdminConfig',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'examplan',
+    'coach',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -63,6 +69,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "school.audit.audit_context",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -202,8 +209,7 @@ if IS_TESTING:
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
+        "accounts.authentication.SchoolJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -237,3 +243,8 @@ LOGGING = {
         "school.request": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+
+# Enable only after school approval of collection and retention rules.
+GATE_RELEASE_ENABLED = os.getenv("GATE_RELEASE_ENABLED") == "1"
+COACH_PILOT = os.getenv("COACH_PILOT") == "1"

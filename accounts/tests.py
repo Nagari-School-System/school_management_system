@@ -1,6 +1,7 @@
 from django.test import TestCase
 
 from .models import User
+from .test_helpers import fixture_code
 
 
 class JWTAuthenticationTests(TestCase):
@@ -12,7 +13,7 @@ class JWTAuthenticationTests(TestCase):
 
     def test_token_obtain_returns_access_refresh_and_user_payload(self):
         response = self.client.post(
-            "/api/token/", {"username": "principal1", "password": "strong-password"},
+            "/api/token/", {"username": "principal1", "password": "strong-password", "otp": fixture_code(self.user)},
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
@@ -35,7 +36,7 @@ class JWTAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 401)
 
         login = self.client.post(
-            "/api/token/", {"username": "principal1", "password": "strong-password"},
+            "/api/token/", {"username": "principal1", "password": "strong-password", "otp": fixture_code(self.user)},
             content_type="application/json",
         ).json()
         response = self.client.get("/api/auth/me/", HTTP_AUTHORIZATION=f"Bearer {login['access']}")
@@ -44,7 +45,7 @@ class JWTAuthenticationTests(TestCase):
 
     def test_token_refresh_issues_a_new_access_token(self):
         login = self.client.post(
-            "/api/token/", {"username": "principal1", "password": "strong-password"},
+            "/api/token/", {"username": "principal1", "password": "strong-password", "otp": fixture_code(self.user)},
             content_type="application/json",
         ).json()
         response = self.client.post(

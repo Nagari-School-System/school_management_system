@@ -27,11 +27,14 @@ python -m venv .venv
 Activate with `.\.venv\Scripts\Activate.ps1` on PowerShell or `source .venv/bin/activate` on macOS/Linux. If activation is blocked, invoke .venv/Scripts/python.exe directly on Windows.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py createsuperuser --username localadmin
+python manage.py enroll_mfa localadmin
 python manage.py runserver
 ```
+
+During enrollment, enter the displayed setup key in a time-based authenticator, verify the current code and store the recovery code separately. Wait for the next code to sign in. See [MFA setup and recovery](docs/AUTH.md#enrollment-and-recovery).
 
 Visit http://localhost:8000/admin/ with the local superuser. Django admin flags and portal roles are separate. Set the local administrator's portal role to SUPER_ADMIN. Create a class, a user named test.student with role STUDENT and a local password, then a StudentProfile linked to that user and class with a unique fictional admission number. In another activated shell at the root run `python manage.py seed_sample_school` once. If it reports a missing profile, verify that exact username and link. Use separate local accounts for negative permission checks.
 

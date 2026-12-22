@@ -189,6 +189,50 @@ def generate_timetable(
                 ):
                     model.Add(x[s_idx, slot_id, room_index] == 0)
 
+    preferences = []
+    for s, (rule, index) in enumerate(session_specs):
+        if rule.doubles and rule.periods_per_week % 2:
+            raise ValidationError(f"{rule.subject}: double periods require an even weekly load.")
+        if rule.required_room_kind and not any(room.kind == rule.required_room_kind for room in rooms):
+            raise ValidationError(f"{rule.subject}: no {rule.required_room_kind} room available.")
+        for slot, (day, period) in enumerate(slots):
+            for r, room in enumerate(rooms):
+                choice = x[s, slot, r]
+                if rule.required_room_kind and room.kind != rule.required_room_kind:
+                    model.Add(choice == 0)
+                if rule.preferred_day and day != rule.preferred_day:
+                    preferences.append(choice)
+                if rule.doubles and index % 2 == 0:
+                    adjacent = (slot + 1 < len(slots) and slots[slot + 1][0] == day
+                                and slots[slot + 1][1].start_time == period.end_time)
+                    if adjacent:
+                        model.Add(choice == x[s + 1, slot + 1, r])
+                    else:
+                        model.Add(choice == 0)
+
+    for teacher, indices in sessions_by_teacher.items():
+        limit = session_specs[indices[0]][0].teacher.daily_limit
+        for day in weekdays:
+            reserved = sum(e.teacher_id == teacher and e.weekday == day for e in existing)
+            model.Add(sum(x[s, slot, r] for s in indices for slot, (d, _) in enumerate(slots)
+                          if d == day for r in range(len(rooms))) <= limit - reserved)
+
+    # Fix a matching session in place. Keep its row and publication metadata on write.
+    fixed = set()
+    if replace_existing:
+        for entry in TimetableEntry.objects.filter(term=term, locked=True):
+            matches = [x[s, slot, r] for s, (rule, _) in enumerate(session_specs)
+                       if (rule.teacher_id, rule.school_class_id, rule.subject_id) ==
+                          (entry.teacher_id, entry.school_class_id, entry.subject_id)
+                       for slot, (day, period) in enumerate(slots)
+                       if day == entry.weekday and period.pk == entry.period_id
+                       and period.start_time == entry.start_time and period.end_time == entry.end_time
+                       for r, room in enumerate(rooms) if room.pk == entry.room_id]
+            if not matches:
+                raise ValidationError(f"Locked lesson {entry.pk} cannot fit the selected resources.")
+            model.Add(sum(matches) == 1)
+            fixed.add((entry.weekday, entry.period_id, entry.room_id))
+
     # Soft constraint: spread difficult subjects across the week rather than
     # stacking them on one day. For each class/day, penalise any count above 1.
     penalties = []
@@ -204,8 +248,8 @@ def generate_timetable(
             excess = model.NewIntVar(0, len(s_indices), f"excess_{class_id}_{day}")
             model.Add(excess >= day_count - 1)
             penalties.append(excess)
-    if penalties:
-        model.Minimize(sum(penalties))
+    if penalties or preferences:
+        model.Minimize(sum(penalties) + sum(preferences))
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_seconds
@@ -215,7 +259,7 @@ def generate_timetable(
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise ValidationError(
                 "No conflict-free timetable could be generated. Review teacher availability, "
-                "weekly lesson frequencies, teaching periods, and classroom capacity."
+                "weekly loads, double periods, locked lessons, teaching periods and room types."
         )
 
     entries = []
@@ -242,7 +286,8 @@ def generate_timetable(
             break
 
     if replace_existing:
-        TimetableEntry.objects.filter(term=term).delete()
+        entries = [e for e in entries if (e.weekday, e.period_id, e.room_id) not in fixed]
+        TimetableEntry.objects.filter(term=term, locked=False).delete()
     TimetableEntry.objects.bulk_create(entries)
 
     return {
@@ -250,7 +295,7 @@ def generate_timetable(
         "entries_created": len(entries),
         "sessions_requested": len(session_specs),
         "rooms_used": len({entry.room_id for entry in entries}),
-        "difficult_subject_day_clashes": int(solver.ObjectiveValue()) if penalties else 0,
+        "difficult_subject_day_clashes": sum(solver.Value(v) for v in penalties),
         "solve_time_seconds": round(solver.WallTime(), 3),
     }
 

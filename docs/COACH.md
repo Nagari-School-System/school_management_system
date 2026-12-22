@@ -1,0 +1,9 @@
+# Study coach rehearsal
+
+Use synthetic accounts and original practice content only. Apply the coach migrations on Silver's question-bank branch. The pilot provider runs locally without network access or paid inference. It returns teacher-reviewed excerpts and accepts no learner text or profile data. This is a deterministic provider test, not a production model.
+
+1. Link a fictional student to a guardian. In Django admin create a Permission for that link and current class. The school operator records eligibility only after checking age and class policy, consent only after verifying guardian approval, an expiry date and a positive quota. Withdrawal means unchecking consent. Never post private evidence in GitHub.
+2. Use an approved, rights-confirmed PRACTICE set and licensed question with an explanation. Add an approved LessonNote for the same subject, topic and class. Use a short leading hint on its first line. Remove names and sensitive material at source. Pattern filtering only covers common identifier formats.
+3. As the assigned teacher, POST an empty JSON object to /api/coach/review/QUESTION_ID/NOTE_ID/. Inspect the returned hint and explanation for accuracy, safety, personal data and premature answers. If acceptable, POST the exact returned fields plus "approve" set to true to the same endpoint. Review again after edits.
+4. Only in the test environment set COACH_PILOT=1 and build React with VITE_COACH_PILOT=1. Save an answer in Practice and ask for a hint before requesting the explanation. Each accepted reply consumes one unit. The API checks current eligibility, consent, reviewer assignment and content on every call. Mock attempts and registered exam days block assistance.
+5. Turn both flags off to revert. Preserve ordinary practice data. Clearing a stuck in-progress mock requires submitting it or letting the attempt endpoint mark it expired. School and provider approval are still required before any live processing.

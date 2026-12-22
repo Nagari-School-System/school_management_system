@@ -8,7 +8,7 @@ Keep Django as the authority for permissions, validation and records. Extend the
 
 The two briefs group phases differently. This sequence separates exam work from finance and keeps optional integrations out of the initial release. Start with T00. After T01, admissions and cards can progress together. Scheduling can start once enrolment is stable. Start the bank after topic approval without waiting for finance. Dependencies below govern integration. Interface design and fixture work can start earlier.
 
-IyinoluwaDon leads platform engineering, scheduling, finance and release coordination. Silverx-code leads portal workflows, academics, practice and operations. Yanmife696 handles only the optional integration review after the pilot. NagariSchoolSystem is the repository account.
+IyinoluwaDon leads platform engineering, scheduling, finance and release coordination. Silverx-code leads portal workflows, academics, practice and operations. IyinoluwaDon also owns the optional integration review. NagariSchoolSystem is the repository account.
 
 ## Rules for every phase
 
@@ -190,7 +190,7 @@ Only approved, costed pilots proceed to separate implementation plans.
 
 ### T17
 
-[Issue #18](https://github.com/Nagari-School-System/school_management_system/issues/18) · **Prioritise optional integrations after pilot feedback** · @Yanmife696 · Requires T16
+[Issue #18](https://github.com/Nagari-School-System/school_management_system/issues/18) · **Prioritise optional integrations after pilot feedback** · @IyinoluwaDon · Requires T16. See the [integration review](INTEGRATIONS.md).
 
 Review online payments, SMS and WhatsApp, biometrics, GPS, e-learning, analytics, alumni and multi-campus needs. Record benefits, costs, privacy review and support ownership for each.
 

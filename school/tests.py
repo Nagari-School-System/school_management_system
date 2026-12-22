@@ -176,6 +176,69 @@ class TimetableEngineTests(TestCase):
             ))
         return assignments
 
+    def test_locked_lab_and_failed_regeneration(self):
+        from .scheduling import generate_timetable
+        lab = self.rooms[0]
+        lab.kind = "lab"
+        lab.save()
+        rule = SubjectAssignment.objects.create(
+            school_class=self.classes[0], teacher=self.physics_teacher, subject=self.physics,
+            term=self.term, periods_per_week=2, required_room_kind="lab", doubles=True, preferred_day=2,
+        )
+        generate_timetable(self.term)
+        first, second = TimetableEntry.objects.all()
+        self.assertEqual((first.room, second.room, first.weekday, second.weekday), (lab, lab, 2, 2))
+        self.assertEqual(first.end_time, second.start_time)
+        first.locked = first.published = True
+        first.save()
+        generate_timetable(self.term)
+        first.refresh_from_db()
+        self.assertTrue(first.published)
+        self.assertEqual(TimetableEntry.objects.count(), 2)
+        self.physics_teacher.daily_limit = 1
+        self.physics_teacher.save()
+        before = list(TimetableEntry.objects.values())
+        with self.assertRaises(ValidationError):
+            generate_timetable(self.term)
+        self.assertEqual(before, list(TimetableEntry.objects.values()))
+        rule.required_room_kind = "studio"
+        rule.save()
+        with self.assertRaisesMessage(ValidationError, "studio"):
+            generate_timetable(self.term)
+
+    def test_lock_endpoint_checks_version_and_blocks_edits(self):
+        from unittest.mock import patch as override
+        from .scheduling import generate_timetable
+        self._assignments_for_all_classes(1)
+        generate_timetable(self.term)
+        entry = TimetableEntry.objects.first()
+        lead = User.objects.create_user(username="planner", role="PRINCIPAL")
+        path = f"/api/timetable/entries/{entry.pk}/"
+        def patch(**data):
+            with override("accounts.authentication.get_jwt_user", return_value=lead):
+                return self.client.patch(path, data, content_type="application/json")
+        self.assertEqual(patch(locked=True, updated_at="stale").status_code, 409)
+        result = patch(locked=True, updated_at=entry.updated_at.isoformat())
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(patch(weekday=4, updated_at=result.json()["updated_at"]).status_code, 409)
+
+        url = f"/api/timetable/{self.term.pk}/"
+        with override("accounts.authentication.get_jwt_user", return_value=lead):
+            preview = self.client.get(url).json()
+            self.assertEqual(self.client.post(url+"publish/", {"version": "old"}, content_type="application/json").status_code, 409)
+            publish = lambda: self.client.post(url+"publish/", {"version": preview["version"]}, content_type="application/json")
+            self.assertEqual(publish().status_code, 200)
+            self.assertEqual(publish().status_code, 409)
+        learner = StudentProfile.objects.create(admission_number="SCHED", school_class=entry.school_class,
+                                                user=User.objects.create_user(username="viewer", role="STUDENT"))
+        with override("accounts.authentication.get_jwt_user", return_value=learner.user):
+            actual = self.client.get(url).json()["results"]
+        def slots(rows):
+            return sorted((r["id"], r["weekday"], r["start"], r["subject"], r["room"]) for r in rows
+                          if r["class_id"] == entry.school_class_id)
+        self.assertTrue(actual)
+        self.assertEqual(slots(actual), slots(preview["results"]))
+
     def test_raises_without_any_assignments(self):
         with self.assertRaises(ValidationError):
             generate_timetable(self.term)
@@ -484,8 +547,10 @@ class SchedulingAPITests(TestCase):
         )
 
     def _token_for(self, username):
+        from accounts.test_helpers import fixture_code
+        otp = fixture_code(self.admin_user) if username == "sched-admin" else ""
         response = self.client.post(
-            "/api/token/", {"username": username, "password": "pass12345"}, content_type="application/json",
+            "/api/token/", {"username": username, "password": "pass12345", "otp": otp}, content_type="application/json",
         )
         return response.json()["access"]
 
@@ -547,7 +612,7 @@ class SchedulingAPITests(TestCase):
 
         response = self.client.get(
             f"/api/timetable/{self.term.id}/?class={self.school_class.id}",
-            **self._auth_header("sched-teacher"),
+            **self._auth_header("sched-api-teacher"),
         )
 
         self.assertEqual(response.status_code, 200)
@@ -562,7 +627,7 @@ class SchedulingAPITests(TestCase):
         self.assertEqual(response.json()["seated"], 2)
 
         response = self.client.get(
-            f"/api/scheduling/seating/{self.paper.id}/", **self._auth_header("sched-teacher"),
+            f"/api/scheduling/seating/{self.paper.id}/", **self._auth_header("sched-api-teacher"),
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -573,14 +638,49 @@ class SchedulingAPITests(TestCase):
         for path in ("/api/terms/", "/api/classes/", "/api/rooms/", "/api/exams/papers/"):
             self.assertEqual(self.client.get(path).status_code, 401)
 
-        headers = self._auth_header("sched-teacher")
+        headers = self._auth_header("sched-api-teacher")
         self.assertEqual(self.client.get("/api/terms/", **headers).json()["results"][0]["id"], self.term.id)
         self.assertEqual(self.client.get("/api/rooms/", **headers).json()["results"][0]["name"], "API Room")
         papers = self.client.get("/api/exams/papers/", **headers).json()["results"]
         self.assertEqual(papers[0]["subject"], "Mathematics")
         self.assertEqual(papers[0]["candidate_count"], 2)
 
+    def test_exam_conflicts_and_regeneration(self):
+        from examplan.models import Window, Publication
+        from examplan.views import publish
+        slot = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="09:00", end="11:00")
+        with self.assertRaisesMessage(ValidationError, "invigilators"):
+            publish(self.examination.pk, 0)
+        slot.available.add(self.teacher)
+        publish(self.examination.pk, 0)
+        other = ExamPaper.objects.create(examination=self.examination, subject=Subject.objects.create(code="XY", name="XY"),
+            exam_date=self.paper.exam_date, start_time="09:00", room=Room.objects.create(name="Extra"))
+        ExamCandidate.objects.create(paper=other, student=self.student)
+        slot.available.add(_make_teacher("extra", "extra"))
+        with self.assertRaisesMessage(ValidationError, "overlaps"):
+            publish(self.examination.pk, 1)
+        self.assertEqual(Publication.objects.count(), 1)
+        later = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="11:00", end="13:00")
+        later.available.add(self.teacher)
+        self.assertEqual(publish(self.examination.pk, 1).version, 2)
+        headers = self._auth_header("sched-admin")
+        for mode in ("duties", "halls"):
+            result = self.client.get(f"/api/exams/{self.examination.pk}/plans/?export={mode}",
+                                     **headers)
+            self.assertEqual(result.status_code, 200)
+            self.assertIn(b"staff_id" if mode == "duties" else b"student_id", result.content)
+
     def test_student_exam_papers_are_scoped_to_their_own_candidate_records(self):
+        from examplan.models import Window
+        from examplan.views import publish
+        headers = self._auth_header("api-student")
+        path = f"/api/scheduling/seating/{self.paper.pk}/"
+        self.assertEqual(self.client.get(path, **headers).status_code, 403)
+        slot = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="09:00", end="11:00")
+        slot.available.add(self.teacher)
+        publish(self.examination.pk, 0)
+        seats = self.client.get(path, **headers).json()["halls"][0]["seats"]
+        self.assertEqual([s["student_id"] for s in seats], [self.student.pk])
         response = self.client.get("/api/exams/papers/", **self._auth_header("api-student"))
 
         self.assertEqual(response.status_code, 200)

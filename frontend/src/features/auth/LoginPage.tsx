@@ -8,6 +8,7 @@ import type { ApiError, TokenPair } from "../../types";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
+  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -25,13 +26,13 @@ export function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      const response = await api.post<TokenPair>("/token/", { username: username.trim(), password });
+      const response = await api.post<TokenPair>("/token/", { username: username.trim(), password, otp });
       setSession(response.data.user, response.data.access, response.data.refresh);
       const returnPath = destination?.pathname?.startsWith("/") ? `${destination.pathname}${destination.search ?? ""}` : "/dashboard";
       navigate(returnPath, { replace: true });
     } catch (err) {
       const status = (err as AxiosError<ApiError>).response?.status;
-      setError(status === 401 ? "That username or password doesn’t look right. Try again." : "We couldn’t reach the school portal. Check your connection and try again.");
+      setError(status === 401 ? "Check your credentials. Privileged accounts require a fresh authenticator or recovery code." : "We couldn’t reach the school portal. Check your connection and try again.");
     } finally { setSubmitting(false); }
   };
 
@@ -43,6 +44,8 @@ export function LoginPage() {
       <span className="section-kicker">WELCOME BACK</span><h2>Sign in to Nagari</h2><p className="auth-intro">Use the account provided by your school.</p>
       <label className="field-label" htmlFor="username">Username</label><input className="text-input" id="username" name="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" autoComplete="username" autoCapitalize="none" required />
       <label className="field-label password-label" htmlFor="password">Password</label><div className="password-field"><input className="text-input" id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete="current-password" required /><button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((show) => !show)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+      <label className="field-label" htmlFor="otp">Authenticator or recovery code (leave blank if awaiting setup)</label>
+      <input className="text-input" id="otp" type="password" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} />
       {error && <div className="notice-card notice-error login-error" role="alert"><AlertCircle size={17} />{error}</div>}
       <button className="button button-primary sign-in-button" type="submit" disabled={submitting}>{submitting ? <><Loader2 size={17} className="spin" /> Signing in…</> : "Sign in"}</button>
       <p className="login-help" id="signin-help">New here? <Link to="/signup">Request access</Link></p>

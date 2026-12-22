@@ -48,11 +48,16 @@ python -m venv .venv
 Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Start Django from the repository root.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py createsuperuser --username localadmin
+python manage.py enroll_mfa localadmin
 python manage.py runserver
 ```
+
+For upgrades, follow the [privileged account transition and preflight](docs/AUTH.md#upgrade-from-password-only-accounts) before deploying.
+
+During enrollment, enter the displayed setup key in a time-based authenticator, verify the current code and store the recovery code separately. Wait for the next code to sign in. See [MFA setup and recovery](docs/AUTH.md#enrollment-and-recovery).
 
 Without `DATABASE_URL` or a copied `.env`, local development defaults to SQLite. The supplied `.env.example` instead shows how to use a local Postgres server; if you copy it, configure that database before running migrations. Keep a local `SECRET_KEY` in `.env` for any environment with `DEBUG=False`.
 
@@ -84,6 +89,8 @@ An idempotent `python manage.py seed_sample_school` command exists for the `test
 
 For architecture, all three repositories, deployment flows, ownership, operations and troubleshooting, read the **[Nagari project guide](docs/PROJECT_GUIDE.md)**.
 
+For the complete page-by-page frontend redesign brief, see [Frontend redesign README](docs/FRONTEND_REDESIGN_README.md). It is structured for Google Stitch and includes roles, page content, workflows, states, responsive requirements, and accessibility requirements.
+
 ## Contributing
 
 1. Pick an [assigned issue](https://github.com/Nagari-School-System/school_management_system/issues) and check its dependencies in the [implementation plan](docs/IMPLEMENTATION_PLAN.md). The plan includes future features.
@@ -93,3 +100,13 @@ For architecture, all three repositories, deployment flows, ownership, operation
 ## License
 
 All rights reserved. See the [license notice](LICENSE) for terms and exceptions.
+
+## Release rehearsal
+
+Read the [acceptance record and recovery runbook](docs/HANDOVER.md) before enabling new workflows. Run `python rehearse_restore.py` after installing test requirements for the disposable synthetic restore check.
+
+### Moderating results
+
+Use authenticated POST requests under /api/academics/. Assigned teachers create topics at topics/ and submit lesson-notes/ with topic_id, term_id, class_id, scheme_week (1–52), title and content. A different principal or administrator checks the weekly scheme and approves the topic and content together at lesson-notes/{id}/approve/. Configure Assessment weights, maximum scores and topic links in Django admin. Relative weights apply across the term.
+
+Leadership reviews report-cards/publish/ with student_id, term_id and preview set to true. Check each mark and weighted average before repeating without preview to sign off. Recheck after concurrent changes. Position is off unless include_rank is true and counts higher released class averages at that moment. Corrections require correction_reason. Leadership can inspect report-cards/{student_id}/{term_id}/revisions/. The learner, linked guardians and leadership can GET report-cards/{student_id}/{term_id}/pdf/ with the same bearer authentication. PDF generation requires WeasyPrint native libraries. Older reports without frozen scores need a reviewed reissue.

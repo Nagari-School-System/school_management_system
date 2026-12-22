@@ -9,7 +9,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.conf import settings
 
-from accounts.models import generate_barcode_token
+from accounts.models import SchoolCard
 from .models import (
     AttendanceConfig,
     AttendanceRecord,
@@ -33,10 +33,7 @@ from .models import (
 
 def barcode_value_for_user(user):
     """Return the stable value a barcode scanner should encode for a user."""
-    if not user.digital_token:
-        user.digital_token = generate_barcode_token()
-        user.save(update_fields=["digital_token"])
-    return user.digital_token
+    return SchoolCard.objects.filter(holder=user, retired_at=None).values_list("token", flat=True).first()
 
 
 @transaction.atomic
@@ -63,13 +60,13 @@ def _attendance_status(scan_time):
 
 
 @transaction.atomic
-def process_barcode_scan(token, device_id="", scanned_at=None):
+def process_barcode_scan(token, device_id="", scanned_at=None, *, arrival_only=False):
     """Process one scanner event for either a student or a staff member."""
     from accounts.models import User
 
     scanned_at = scanned_at or timezone.localtime()
-    user = User.objects.select_related("student_profile", "staff_profile").filter(
-        digital_token=token, is_active=True
+    user = User.objects.select_for_update().filter(
+        digital_token=token, is_active=True, cards__token=token, cards__retired_at=None
     ).first()
     if not user:
         raise ValidationError("Unknown or inactive barcode token.")
@@ -92,14 +89,14 @@ def process_barcode_scan(token, device_id="", scanned_at=None):
             staff=staff, date=scan_date,
             defaults={"clock_in": scan_time, "status": _attendance_status(scan_time), "device_id": device_id},
         )
-        if not created and record.clock_in and not record.clock_out:
+        if not arrival_only and not created and record.clock_in and not record.clock_out:
             record.clock_out = scan_time
             start = datetime.combine(scan_date, record.clock_in)
             end = datetime.combine(scan_date, scan_time)
             record.duration_worked = end - start
             record.save(update_fields=["clock_out", "duration_worked", "updated_at"])
         return {
-            "type": "staff", "created": created, "duplicate": bool(not created and record.clock_out == scan_time),
+            "type": "staff", "created": created, "duplicate": bool(not created and (arrival_only or record.clock_out == scan_time)),
             "name": user.get_full_name() or user.username, "department": staff.department,
             "status": record.status, "clock_in": record.clock_in.isoformat() if record.clock_in else None,
             "clock_out": record.clock_out.isoformat() if record.clock_out else None, "record_id": record.pk,
@@ -132,7 +129,7 @@ def generate_timetable(assignments, term, start_time, lesson_minutes=40, weekday
     """Compatibility wrapper around the validated CP-SAT timetable engine."""
     from .scheduling import generate_timetable as generate
 
-    summary = generate(
+    generate(
         term,
         assignments=assignments,
         weekdays=weekdays,
@@ -140,7 +137,7 @@ def generate_timetable(assignments, term, start_time, lesson_minutes=40, weekday
         period_minutes=lesson_minutes,
         day_start=start_time,
     )
-    return list(TimetableEntry.objects.filter(term=term))[: summary["entries_created"]]
+    return list(TimetableEntry.objects.filter(term=term))
 
 
 @transaction.atomic
@@ -163,7 +160,7 @@ def record_payment(invoice, amount, method, reference, received_by=None, paid_at
         raise ValidationError("This invoice has been cancelled and cannot receive payments.")
     if amount <= 0:
         raise ValidationError("Payment amount must be positive.")
-    paid = invoice.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    paid = invoice.payments.filter(reversal__isnull=True).aggregate(total=Sum("amount"))["total"] or Decimal("0")
     outstanding = invoice.total - paid
     if amount > outstanding:
         raise ValidationError("Payment exceeds the invoice balance.")

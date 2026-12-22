@@ -10,11 +10,22 @@ keep using DRF machinery directly.
 
 import functools
 
+from rest_framework.exceptions import AuthenticationFailed
+from .mfa import requires_factor, valid_factor
+
 from django.http import JsonResponse
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 
-_jwt_authenticator = JWTAuthentication()
+class SchoolJWTAuthentication(JWTAuthentication):
+    def get_user(self, validated_token):
+        user = super().get_user(validated_token)
+        if requires_factor(user) and not valid_factor(user, validated_token.get("factor")):
+            raise AuthenticationFailed("Sign in again.")
+        return user
+
+
+_jwt_authenticator = SchoolJWTAuthentication()
 
 
 def get_jwt_user(request):
@@ -25,12 +36,11 @@ def get_jwt_user(request):
     """
     try:
         result = _jwt_authenticator.authenticate(request)
-    except (InvalidToken, TokenError):
+    except (InvalidToken, TokenError, AuthenticationFailed):
         return None
     if result is None:
         return None
-    user, _validated_token = result
-    return user
+    return result[0]
 
 
 def jwt_login_required(view_func):

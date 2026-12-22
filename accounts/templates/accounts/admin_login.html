@@ -1,0 +1,15 @@
+{% extends "admin/login.html" %}
+{% block content %}
+<div id="content-main">
+  <p>Existing users awaiting enrollment can leave the code blank. Contact the school operator to set up your authenticator privately.</p>
+  {{ form.non_field_errors }}
+  <form action="{{ app_path }}" method="post" id="login-form">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}</div>
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="submit-row"><input type="submit" value="Log in"></div>
+  </form>
+</div>
+{% endblock %}

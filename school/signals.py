@@ -9,7 +9,9 @@ from django.db.models import Q
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
+from .audit import actor
 from .models import (
+    ParentStudent, StaffAttendance,
     Announcement, Assessment, AttendanceRecord, DisciplinaryIncident, Enrollment, Grade,
     Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Notification, Payment, ReportCard,
     SchoolClass, StockTransaction, Subject, SubjectAssignment, TeacherUnavailablePeriod,
@@ -17,24 +19,51 @@ from .models import (
 )
 
 AUDITED_MODELS = (
+    get_user_model(), ParentStudent, SubjectAssignment, StaffAttendance,
     Announcement, Assessment, AttendanceRecord, DisciplinaryIncident, Enrollment, Grade,
     Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Payment, ReportCard,
     StockTransaction, TimetableEntry,
 )
 
 
+@receiver(pre_save)
+def capture_previous(sender, instance, **kwargs):
+    if sender in AUDITED_MODELS:
+        instance._before = sender.objects.filter(pk=instance.pk).first() if instance.pk else None
+
+
+def changes(instance, before, after, fields=None):
+    result = {}
+    for field in instance._meta.concrete_fields:
+        if field.primary_key or field.name in {"updated_at", "created_at", "last_login"}:
+            continue
+        if fields and field.name not in fields and field.attname not in fields:
+            continue
+        old = getattr(before, field.attname, None)
+        new = getattr(after, field.attname, None)
+        if old != new:
+            if field.name in {"role", "is_active", "is_staff", "is_superuser", "published"}:
+                result[field.name] = {"before": old, "after": new}
+            else:
+                result[field.name] = "[redacted]"
+    return result
+
+
 @receiver(post_save)
 def audit_save(sender, instance, created, **kwargs):
     if sender not in AUDITED_MODELS:
         return
-    # Import lazily so the AuditLog model is fully registered during app startup.
+    delta = changes(instance, getattr(instance, "_before", None), instance, kwargs.get("update_fields"))
+    if not created and not delta:
+        return
     from .models import AuditLog
 
     AuditLog.objects.create(
+        actor=actor(),
         action="CREATE" if created else "UPDATE",
         model_name=sender.__name__,
         object_id=str(instance.pk),
-        details={"source": "model_signal"},
+        details={"source": "model_signal", "changes": delta},
     )
 
 
@@ -45,10 +74,11 @@ def audit_delete(sender, instance, **kwargs):
     from .models import AuditLog
 
     AuditLog.objects.create(
+        actor=actor(),
         action="DELETE",
         model_name=sender.__name__,
         object_id=str(instance.pk),
-        details={"source": "model_signal"},
+        details={"source": "model_signal", "changes": changes(instance, instance, None)},
     )
 
 

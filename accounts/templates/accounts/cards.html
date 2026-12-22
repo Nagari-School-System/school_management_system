@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<form method="post">{% csrf_token %}
+  <input type="hidden" name="current" value="{{ current.pk|default:0 }}">
+  {% if current %}
+    <p>Open the Code 128 image in a new tab and use the browser print command. Replacement or revocation immediately disables the old barcode.</p>
+    <button formtarget="_blank" name="operation" value="print">{% if current.print_count %}Reprint{% else %}Print{% endif %}</button>
+    <button name="operation" value="replace">Replace card</button>
+    <button name="operation" value="revoke">Revoke card</button>
+  {% else %}
+    <button name="operation" value="issue">Issue card</button>
+  {% endif %}
+</form>
+<h2>Card history</h2>
+<table><thead><tr><th>Card</th><th>Issued</th><th>Print requests</th><th>Retired</th><th>Reason</th></tr></thead>
+<tbody>{% for card in history %}<tr><td>{{ card.pk }}</td><td>{{ card.issued_at }}</td><td>{{ card.print_count }}</td><td>{{ card.retired_at|default:"Active" }}</td><td>{{ card.reason }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}
