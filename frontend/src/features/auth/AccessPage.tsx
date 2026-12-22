@@ -1,16 +1,27 @@
 import { Link } from "react-router-dom";
+import { Campus } from "./Campus";
 
 export function AccessPage() {
-  return <main className="access-page">
-    <header className="auth-header"><Link className="auth-wordmark" to="/login">Nagari<span className="wordmark-rule" aria-hidden="true" /></Link><Link to="/login">Sign in <span aria-hidden="true">↗</span></Link></header>
-    <div className="access-content">
-      <span className="section-kicker">GET ACCESS</span>
-      <h1>Start with your school.</h1>
-      <p>School accounts are created by an administrator so student and staff records stay connected to the right school.</p>
-      <div className="access-options">
-        <section><span>01</span><h2>Already part of a school?</h2><p>Ask your school administrator to create your account, then return to sign in.</p><Link to="/login">Go to sign in ↗</Link></section>
-        <section><span>02</span><h2>Setting up a school?</h2><p>Tell the Nagari team about your school and we’ll help you get started.</p><a href="https://nagari-schools.vercel.app/contact">Contact Nagari ↗</a></section>
-      </div>
-    </div>
-  </main>;
+  return (
+    <main className="ng-signin">
+      <Campus />
+      <section className="ng-access">
+        <h1>Request access</h1>
+        <div>
+          <h2>Joining your school?</h2>
+          <p>
+            Ask the school office for your account. Parents and guardians can
+            also ask the registrar to link a child. Keep your password and
+            recovery code private.
+          </p>
+          <Link to="/login">Return to sign in</Link>
+        </div>
+        <div>
+          <h2>Setting up a school?</h2>
+          <p>Talk to the Nagari team about adding your school.</p>
+          <a href="https://nagari-schools.vercel.app/contact">Contact Nagari</a>
+        </div>
+      </section>
+    </main>
+  );
 }

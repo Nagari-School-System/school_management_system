@@ -1,0 +1,27 @@
+:root {
+  --ng-paper: #f6f9f8;
+  --ng-surface: #fff;
+  --ng-wash: #dcefe9;
+  --ng-text: #142622;
+  --ng-subtle: #455e57;
+  --ng-action: #104638;
+  --ng-hover: #1a5c49;
+  --ng-edge: #73867f;
+  --ng-rule: #d4e1dc;
+  --ng-focus: #1655b0;
+  --ng-danger: #922042;
+  --ng-danger-bg: #fff0f5;
+  --ng-body: "Source Sans 3 Variable", system-ui, sans-serif;
+  --ng-display: "Source Serif 4 Variable", Georgia, serif;
+  --ng-small: .875rem;
+  --ng-normal: 1rem;
+  --ng-lead: 1.125rem;
+  --ng-title: 1.625rem;
+  --ng-step: .25rem;
+  --ng-gap: 1rem;
+  --ng-room: 1.5rem;
+  --ng-section: 2rem;
+  --ng-corner: 6px;
+  --ng-panel: 12px;
+}
+::selection { color: white; background: var(--ng-action); }

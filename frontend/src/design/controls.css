@@ -1,0 +1,289 @@
+[class^="ng-"]
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--ng-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+.ng-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.75rem var(--ng-room);
+  border-radius: var(--ng-corner);
+  border: none;
+  color: white;
+  background: var(--ng-action);
+  font-size: var(--ng-lead);
+  font-weight: 650;
+}
+.ng-action:hover {
+  background: var(--ng-hover);
+}
+.ng-action:active {
+  background: var(--ng-text);
+}
+.ng-action:disabled {
+  cursor: not-allowed;
+  background: var(--ng-subtle);
+}
+.ng-action[aria-busy="true"] {
+  cursor: progress;
+}
+.ng-field label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.ng-field > div {
+  position: relative;
+}
+.ng-field input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ng-edge);
+  border-radius: var(--ng-corner);
+  background: white;
+  color: var(--ng-text);
+  font-size: 1rem;
+}
+.ng-field input:hover {
+  border-color: var(--ng-action);
+}
+.ng-field input:not(:last-child) {
+  padding-right: 3.25rem;
+}
+.ng-field small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: var(--ng-small);
+  color: var(--ng-subtle);
+}
+.ng-field button,
+.ng-dialog button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: transparent;
+  color: var(--ng-subtle);
+  border: none;
+}
+.ng-field button:hover,
+.ng-dialog button:hover {
+  background: var(--ng-wash);
+}
+.ng-message,
+.ng-empty {
+  padding: var(--ng-gap);
+  border-radius: var(--ng-corner);
+  background: var(--ng-paper);
+  color: var(--ng-subtle);
+}
+.ng-message[role="alert"] {
+  color: var(--ng-danger);
+  background: var(--ng-danger-bg);
+}
+.ng-link {
+  padding: 0;
+  background: none;
+  border: none;
+}
+.ng-dialog {
+  color: var(--ng-text);
+  border: none;
+  border-radius: var(--ng-panel);
+  max-width: min(90vw, 27rem);
+  padding: var(--ng-section);
+}
+.ng-dialog::backdrop {
+  background: #14262285;
+}
+.ng-register {
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ng-register table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.ng-register caption {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ng-register :is(th, td) {
+  padding: 1rem 0.5rem;
+  border-bottom: 1px solid var(--ng-rule);
+}
+.ng-register th {
+  color: var(--ng-subtle);
+  font-weight: 600;
+}
+.ng-register tbody tr:hover {
+  background: var(--ng-paper);
+}
+
+.ng-overview a:active,
+.ng-support :is(a, button):active {
+  color: var(--ng-hover);
+}
+.ng-dialog button:active,
+.ng-field button:active {
+  background: var(--ng-rule);
+}
+.ng-field input:disabled {
+  background: var(--ng-paper);
+  color: var(--ng-subtle);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-signin *,
+  .app-shell * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.ng-desk {
+  max-width: 72rem;
+  margin: auto;
+  color: var(--ng-text);
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: var(--ng-room);
+  grid-template-columns: minmax(0, 1fr);
+}
+.ng-desk h2,
+.ng-desk h3 {
+  font: 600 var(--ng-title) / 1.25 var(--ng-display);
+  margin: 0;
+}
+.ng-desk h3 {
+  font-size: 1.25rem;
+}
+.ng-desk :is(button, summary, input, select, label) {
+  min-height: 44px;
+  font-size: 1rem;
+}
+.ng-desk summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  font-weight: 600;
+}
+.ng-desk details {
+  background: var(--ng-paper);
+  padding: 0.5rem 1rem;
+  border-radius: var(--ng-corner);
+}
+.ng-desk label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ng-desk :is(button, input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.ng-desk button:not(.button, .ng-action, .child-tab) {
+  border: 1px solid var(--ng-edge);
+  padding: 0.5rem 1rem;
+  color: var(--ng-action);
+  background: white;
+  border-radius: var(--ng-corner);
+}
+.ng-desk button:not(:disabled):hover {
+  text-decoration: underline;
+}
+.ng-desk button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.ng-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ng-wash);
+  padding: 1rem;
+}
+
+.ng-gate .scanner-card,
+.ng-gate .verification-card {
+  min-height: 0;
+  padding: 1rem;
+}
+.ng-gate .scan-form label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ng-gate .handover {
+  background: var(--ng-paper);
+}
+.ng-gate [role="status"] {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.ng-operations form {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+}
+.ng-operations :is(select, input) {
+  padding: 0.5rem;
+  background: white;
+  border: 1px solid var(--ng-edge);
+  border-radius: var(--ng-corner);
+}
+.ng-operations .ng-row button[aria-pressed="true"] {
+  background: var(--ng-action);
+  color: white;
+}
+.ng-operations details {
+  margin: 0.5rem 0;
+}
+
+.ng-lost {
+  width: min(88%, 28rem);
+  margin: 12vh auto;
+}
+.ng-lost h1 {
+  font: 600 2.5rem var(--ng-display);
+  margin: 0;
+}
+.ng-lost a {
+  text-decoration: none;
+}
+.ng-desk > * {
+  min-width: 0;
+}
+
+.handover {padding:1.25rem}
+.handover form,.handover label {display:grid; gap:.8rem; max-width:32rem}
+.handover form {margin-top:1rem}
+.handover label:has(input[type="checkbox"]) {display:flex; align-items:center}
+
+.ng-bank label {display:grid; gap:.5rem; font-weight:600; min-width:0}
+.ng-bank label:has([type=checkbox]) {display:flex; align-items:center; min-height:44px; cursor:pointer}
+.ng-bank :is(input,textarea,select) {min-height:44px;max-width:100%;min-width:0;font:400 1rem var(--ng-body)}
+.ng-bank select {padding:.5rem;background:white;color:var(--ng-text);border:1px solid var(--ng-edge);border-radius:var(--ng-corner)}
+.ng-bank input[type=checkbox] {width:44px;accent-color:var(--ng-action)}
+.ng-bank h3, .practice-card h3, .family-card h3 {font:600 1.375rem var(--ng-display);margin:0}
+.family-card {padding:1rem 0; min-width:0}
+.family-card > svg {display:none}
+.family-card p {margin:0}
+.family-grid .family-card:first-child {background:var(--ng-paper);padding:1.5rem;border-radius:var(--ng-panel)}
+.practice-list {display:grid;gap:1rem}
+.practice-list .practice-card {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;padding:1rem;background:var(--ng-paper)}
+.practice-list .practice-card > :not(button) {grid-column:1;margin:0}
+.practice-list .practice-card > svg {display:none}
+.practice-list .practice-card > button {grid-column:2;grid-row:1/4;align-self:center}
+@media(max-width:600px){.practice-list .practice-card > button {grid-column:1;grid-row:auto}}
+:where(button,a,summary):active {text-decoration:underline}
+:where(button,a,summary):hover {text-underline-offset:3px}
+:where(select,textarea,summary):focus-visible {outline:3px solid var(--ng-focus);outline-offset:2px}

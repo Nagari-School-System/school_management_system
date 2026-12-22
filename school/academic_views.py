@@ -76,6 +76,7 @@ def assessments_api(request):
                 "subject": assessment.subject.name,
                 "class_name": str(school_class) if school_class else "Class not assigned",
                 "term": str(assessment.term),
+                "term_id": assessment.term_id,
                 "max_score": float(assessment.max_score),
                 "date": assessment.date.isoformat() if assessment.date else None,
             }
@@ -317,7 +318,9 @@ def publish_report_card_api(request):
     if not total_weight:
         return JsonResponse({"error": "Publication requires a positive assessment weight."}, status=409)
     average = weighted_total / total_weight * 100
-    marks = grade_rows(grades.values())
+    marks = grade_rows(grades[key] for key in sorted(grades))
+    if "reviewed_grades" in payload and payload["reviewed_grades"] != marks:
+        return JsonResponse({"error": "Grades changed. Preview the report again."}, status=409)
     rounded = average.quantize(Decimal("0.01"))
     if payload.get("preview") is True:
         return JsonResponse({"grades": marks, "average": str(rounded)})

@@ -30,6 +30,7 @@ const {chromium}=require("playwright-core"),path=require("path"),fs=require("fs"
 
  await page.goto("http://localhost:4444/scheduling");
  const button=name=>page.getByRole("button",{name,exact:true});
+ await button("Show week").click();
  await button("Move").press("Enter");
  await button("Move to Tuesday P1").press("Enter");
  await page.getByText("Room occupied").waitFor();

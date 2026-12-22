@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="#104638">
+  <defs>
+    <pattern id="slates" width="7" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)">
+      <rect width="7" height="5" fill="#357968"/><path d="M0 0v5" stroke="#185544" stroke-width="2"/>
+    </pattern>
+    <pattern id="arcade" width="52" height="84" patternUnits="userSpaceOnUse" y="10">
+      <path fill="#266354" d="M4 84V32a22 22 0 0 1 44 0v52"/>
+      <path fill="#699f8e" d="M14 84V33q0-18 22-21Q5 4 4 33v51"/>
+      <path d="M22 84V38h20v46"/><path d="M32 38v46m-10-30h20" stroke="#7caa9e" stroke-width="2"/>
+    </pattern>
+    <g id="wing">
+      <path fill="#f5fcf9" d="M0 188h364v156H0z"/>
+      <path d="M0 188h364v156H0z" fill="url(#arcade)"/>
+      <path d="M0 185h364v10H0zm0 77h364v6H0zm0 78h364v7H0z"/>
+      <path d="M0 185l35-48h301l28 48" fill="url(#slates)"/>
+      <path d="M35 137h301" stroke="#104638" stroke-width="4"/>
+    </g>
+    <path id="leaf" d="M0 0Q-50-43-100 25l24-15-6 9 19-13-4 9 16-12-3 7 19-10-1 5 15-5-2 4Z"/>
+    <g id="palm">
+      <path d="M-4 0Q20 110-5 243h18Q26 109 3 0"/>
+      <use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/>
+      <use href="#leaf" transform="rotate(39)"/><use href="#leaf" transform="scale(-1 1) rotate(47)"/>
+      <use href="#leaf" transform="rotate(-35) scale(.85 1)"/><use href="#leaf" transform="scale(-1 1) rotate(-42)"/>
+      <use href="#leaf" transform="rotate(76) scale(.7)"/>
+    </g>
+    <path id="hedge" d="M0 44V22Q5-4 31 14Q55-17 83 15Q113-4 130 21Q165 3 181 26Q193 1 217 14Q248-12 266 20Q290-2 310 22Q343 8 358 33V44Z"/>
+    <path id="bird" d="M0 0q12-2 17 8Q27-3 41-1Q27 2 17 14Q11 4 0 0"/>
+  </defs>
+  <circle cx="553" cy="134" r="113" fill="#f8fffc"/>
+  <g fill="#8ac0ae"><use href="#hedge" transform="translate(0 157) scale(1.7 4)"/><use href="#hedge" transform="translate(480 143) scale(1.6 5)"/></g>
+  <g fill="#548f7e"><use href="#palm" transform="translate(217 111) scale(.72)"/><use href="#palm" transform="translate(601 128) scale(.64)"/></g>
+  <use href="#bird" transform="translate(289 39) rotate(9) scale(.72)"/><use href="#bird" transform="translate(238 24) rotate(-12) scale(.5)"/><use href="#bird" transform="translate(500 80) rotate(-12) scale(.68)"/>
+  <path fill="#88b8aa" d="M0 333h800v117H0z"/>
+  <use href="#wing" x="-10"/><use href="#wing" x="446"/>
+  <path d="M325 344V146l75-49 75 49v198" fill="#8cbeaf"/>
+  <path d="M339 344V144l61-39 61 39v200" fill="#f7fffc"/>
+  <path d="M310 157l90-62 90 62h-17l-73-49-73 49z"/>
+  <path d="M395 99V21h3v78m0-75q19-10 47 1v27q-28-11-47-1"/>
+  <circle cx="400" cy="157" r="24" fill="#f7fffc" stroke="#104638" stroke-width="5"/>
+  <path d="M400 141v16l11 6" stroke="#104638" stroke-width="3" fill="none"/>
+  <path d="M350 344v-87a50 50 0 0 1 100 0v87"/>
+  <path d="M360 344v-83a40 40 0 0 1 80 0v83" fill="#296957"/>
+  <path d="M372 344v-74a28 28 0 0 1 56 0v74"/>
+  <path stroke="#a1ccbf" stroke-width="3" d="M400 244v100m-28-70h56"/>
+  <path d="M327 193h146v7H327zm-6 148h158v8H321zm-10 13h178v6H311zm-10 11h198v6H301z"/>
+  <path d="M302 371h196l162 79H140z" fill="#dff2eb"/>
+  <use href="#palm" transform="translate(82 103) rotate(-3) scale(1.21)"/>
+  <use href="#palm" transform="translate(730 79) rotate(5) scale(1.31)"/>
+  <use href="#hedge" x="-56" y="329"/><use href="#hedge" x="502" y="329"/>
+  <path d="M0 370h300L0 426zm800 0H500l300 56z"/>
+  <g fill="#367864"><use href="#hedge" transform="translate(-175 380) scale(1.45 2)"/><use href="#hedge" transform="translate(524 376) scale(1.6 2)"/></g>
+  <use href="#hedge" transform="translate(-94 415) scale(1.23)"/><use href="#hedge" transform="translate(455 420) scale(1.3)"/>
+</svg>
