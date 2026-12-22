@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'school',
     'gate',
+    'fees',
     'accounts.apps.SchoolAdminConfig',
     'django_otp',
     'django_otp.plugins.otp_totp',

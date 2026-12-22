@@ -1,11 +1,14 @@
 from django.urls import path
 from . import finance_views
+from fees.views import change, arrears
 from . import academic_views
 
 from . import views
 from gate.views import release, staff_exit
 
 urlpatterns = [
+    path("finance/invoices/<int:invoice_id>/", change),
+    path("finance/arrears/", arrears),
     path("health/", views.api_health, name="api-health"),
     path("attendance/staff-exit/", staff_exit),
     path("attendance/release/", release, name="release"),
