@@ -48,7 +48,7 @@ python -m venv .venv
 Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Start Django from the repository root.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
 python manage.py migrate
 python manage.py createsuperuser --username localadmin
 python manage.py enroll_mfa localadmin

@@ -27,7 +27,7 @@ python -m venv .venv
 Activate with `.\.venv\Scripts\Activate.ps1` on PowerShell or `source .venv/bin/activate` on macOS/Linux. If activation is blocked, invoke .venv/Scripts/python.exe directly on Windows.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
 python manage.py migrate
 python manage.py createsuperuser --username localadmin
 python manage.py enroll_mfa localadmin
