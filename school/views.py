@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 from accounts.authentication import get_jwt_user, jwt_login_required, jwt_role_required
 from .models import (
@@ -544,13 +544,20 @@ def manual_timetable_entry_api(request):
 @csrf_exempt
 @require_http_methods(["PATCH"])
 @jwt_role_required(*SCHEDULING_ROLES)
+@transaction.atomic
 def edit_timetable_entry_api(request, entry_id):
     try:
         payload = json.loads(request.body or "{}")
-        entry = TimetableEntry.objects.select_related("term", "school_class", "subject", "teacher", "room").get(pk=entry_id)
+        term_id = TimetableEntry.objects.values_list("term_id", flat=True).get(pk=entry_id)
+        Term.objects.select_for_update().get(pk=term_id)
+        entry = TimetableEntry.objects.select_for_update().get(pk=entry_id)
         expected = payload.get("updated_at")
-        if expected and expected != entry.updated_at.isoformat():
+        if expected != entry.updated_at.isoformat():
             return JsonResponse({"error": "This lesson changed since you opened it. Reload before editing.", "current_updated_at": entry.updated_at.isoformat()}, status=409)
+        if set(payload) == {"locked", "updated_at"} and isinstance(payload["locked"], bool):
+            entry.locked = payload["locked"]
+            entry.save()
+            return JsonResponse({"locked": entry.locked, "updated_at": entry.updated_at.isoformat()})
         if entry.locked:
             return JsonResponse({"error": "This lesson is locked and cannot be edited."}, status=409)
         if "weekday" in payload:
@@ -560,13 +567,13 @@ def edit_timetable_entry_api(request, entry_id):
             entry.start_time = entry.period.start_time
             entry.end_time = entry.period.end_time
         if "room_id" in payload:
-            entry.room = Room.objects.filter(pk=payload["room_id"]).first() if payload["room_id"] else None
+            entry.room = Room.objects.get(pk=payload["room_id"])
         entry.publication_version += 1
         entry.published = False
         entry.save()
     except TimetableEntry.DoesNotExist:
         return JsonResponse({"error": "Lesson not found."}, status=404)
-    except (TimetablePeriod.DoesNotExist, ValueError, TypeError, json.JSONDecodeError):
+    except (Room.DoesNotExist, TimetablePeriod.DoesNotExist, ValueError, TypeError, json.JSONDecodeError):
         return JsonResponse({"error": "Invalid schedule edit."}, status=400)
     except ValidationError as error:
         messages = [message for values in getattr(error, "message_dict", {}).values() for message in values]
@@ -586,12 +593,15 @@ def timetable_preview_api(request, term_id):
 @csrf_exempt
 @require_http_methods(["POST"])
 @jwt_role_required(*SCHEDULING_ROLES)
+@transaction.atomic
 def publish_timetable_api(request, term_id):
+    if not Term.objects.select_for_update().filter(pk=term_id).first():
+        return JsonResponse({"error": "Unknown term."}, status=404)
     entries = TimetableEntry.objects.filter(term_id=term_id)
     if not entries.exists():
         return JsonResponse({"error": "There are no timetable entries to publish."}, status=409)
     version = max(item.publication_version for item in entries) + 1
-    entries.update(published=True, publication_version=version)
+    entries.update(published=True, publication_version=version, updated_at=timezone.now())
     return JsonResponse({"term_id": term_id, "published": True, "version": version, "entries": entries.count()})
 
 

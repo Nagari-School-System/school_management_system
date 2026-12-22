@@ -108,6 +108,7 @@ class StudentProfile(models.Model):
 
 
 class StaffProfile(models.Model):
+    daily_limit = models.PositiveSmallIntegerField(default=8, validators=[MinValueValidator(1)])
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="staff_profile")
     staff_number = models.CharField(max_length=30, unique=True)
     job_title = models.CharField(max_length=100, blank=True)
@@ -198,6 +199,10 @@ class AttendanceRecord(TimestampedModel):
 
 
 class SubjectAssignment(TimestampedModel):
+    required_room_kind = models.CharField(max_length=40, blank=True)
+    doubles = models.BooleanField(default=False)
+    preferred_day = models.PositiveSmallIntegerField(null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)])
     teacher = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="subject_assignments")
     subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="teacher_assignments")
     school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="subject_assignments")
@@ -401,6 +406,7 @@ class ReportCardRevision(TimestampedModel):
 
 
 class Room(models.Model):
+    kind = models.CharField(max_length=40, default="classroom")
     name = models.CharField(max_length=80, unique=True)
     capacity = models.PositiveIntegerField(default=30)
     location = models.CharField(max_length=120, blank=True)
@@ -567,6 +573,19 @@ class TimetableEntry(TimestampedModel):
                 term_id=self.term_id,
             ).exists():
                 errors["teacher"] = "This teacher is not assigned to the subject and class for this term."
+        rule = SubjectAssignment.objects.filter(teacher_id=self.teacher_id, subject_id=self.subject_id,
+                                                school_class_id=self.school_class_id, term_id=self.term_id).first()
+        if rule:
+            if rule.required_room_kind and (not self.room_id or self.room.kind != rule.required_room_kind):
+                errors["room"] = f"Requires a {rule.required_room_kind} room."
+            if TimetableEntry.objects.filter(term_id=self.term_id, teacher_id=self.teacher_id,
+                    weekday=self.weekday).exclude(pk=self.pk).count() >= rule.teacher.daily_limit:
+                errors["teacher"] = "Teacher daily limit reached."
+            if rule.doubles:
+                previous = TimetableEntry.objects.filter(pk=self.pk).first()
+                if not previous or any(getattr(self, key) != getattr(previous, key) for key in
+                                       ("weekday", "period_id", "room_id", "start_time", "end_time")):
+                    errors["period"] = "Regenerate double periods as a pair."
         if self.period_id and self.teacher_id and TeacherUnavailablePeriod.objects.filter(
             teacher_id=self.teacher_id, weekday=self.weekday, period_id=self.period_id
         ).exists():
