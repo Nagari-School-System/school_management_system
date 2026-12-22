@@ -39,5 +39,23 @@ for(const role of ['STUDENT','SUPER_ADMIN','PRINCIPAL','ACCOUNTANT','PARENT','TE
 }
 console.log('Passed #32');
 }
+if(!process.argv[2]||process.argv[2]==='33'){
+let count=0;
+const {page,button,check}=await visit(null,'/scheduling', (p,r)=>{
+ if(p!='/token/')return;
+ count++;
+ if(count===1)return {statusCode:503};
+ if(count===2)return {statusCode:401};
+ return {user:{username:'test',full_name:'Test',role:'STUDENT',profile_id:1},access:'test',refresh:'test'};
+},320);
+await page.fill('#username','test');await page.fill('#password','fiction');
+for(const code of ['','012345','R-example']){
+ await page.fill('#otp',code);await button('Sign in').click();
+ if(count<3 && code!=='R-example'){await page.getByRole('alert').waitFor();assert.equal(await page.inputValue('#otp'),'')}
+}
+await page.waitForURL('**/scheduling');await check();await page.close();
+const signup=await visit(null,'/signup');await signup.see('Return to sign in');await signup.page.close();
+console.log('Passed #33');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,3 +1,4 @@
+import { Campus } from "./Campus";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -46,9 +47,10 @@ export function LoginPage() {
       navigate(returnPath, { replace: true });
     } catch (err) {
       const status = (err as AxiosError<ApiError>).response?.status;
+      setOtp("");
       setError(
         status === 401
-          ? "Check your credentials. Privileged accounts require a fresh authenticator or recovery code."
+          ? "Check your username and password. If enrolled, enter a fresh authenticator or recovery code."
           : "We couldn’t reach the school portal. Check your connection and try again.",
       );
     } finally {
@@ -58,32 +60,9 @@ export function LoginPage() {
 
   return (
     <main className="ng-signin">
-      <section className="ng-campus" aria-label="Nagari School">
-        <div className="ng-wordmark">
-          <img src="/book.svg" width="42" height="40" alt="" />
-          Nagari
-        </div>
-        <div className="ng-intro">
-          <h1>
-            Your school day
-            <br />
-            starts here.
-          </h1>
-          <p>
-            Check your timetable, follow class updates and find your school
-            records.
-          </p>
-        </div>
-        <img
-          className="ng-courtyard"
-          src="/courtyard.svg"
-          width="800"
-          height="450"
-          alt=""
-        />
-      </section>
+      <Campus />
       <form onSubmit={submit}>
-        <h2>Sign in</h2>
+        <h1>Sign in to Nagari</h1>
         <p>Use the account provided by your school.</p>
         <Field
           id="username"
