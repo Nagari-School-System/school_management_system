@@ -60,7 +60,7 @@ export function Admissions() {
   function items(list: Item[]) {
     return list.map((i) => (
       <option value={i.id} key={i.id}>
-        {i.id} · {i.name}
+        {i.id}, {i.name}
       </option>
     ));
   }
@@ -149,7 +149,7 @@ export function Admissions() {
               </button>
             </form>
             <p>
-              Subjects · {data.subjects.map((s) => s.name).join(", ") || "None"}
+              Subjects, {data.subjects.map((s) => s.name).join(", ") || "None"}
             </p>
           </details>
           <section className="surface-card">
@@ -172,15 +172,14 @@ export function Admissions() {
               class IDs.
             </p>
             <p>
-              Sessions ·{" "}
+              Sessions,{" "}
               {data.sessions.map((i) => i.id + " " + i.name).join(", ")}
             </p>
             <p>
-              Terms · {data.terms.map((i) => i.id + " " + i.name).join(", ")}
+              Terms, {data.terms.map((i) => i.id + " " + i.name).join(", ")}
             </p>
             <p>
-              Classes ·{" "}
-              {data.classes.map((i) => i.id + " " + i.name).join(", ")}
+              Classes, {data.classes.map((i) => i.id + " " + i.name).join(", ")}
             </p>
             <input
               disabled={busy}
@@ -243,7 +242,7 @@ export function Admissions() {
             <details className="surface-card" key={s.id}>
               <summary>
                 {s.name}
-                {!s.active && " · Archived"}
+                {!s.active && ", Archived"}
               </summary>
               <ul>
                 {s.history.map((row, i) => (

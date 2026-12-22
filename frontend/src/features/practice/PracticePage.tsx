@@ -268,11 +268,6 @@ export function PracticePage() {
           )}
         <div className="surface-card practice-banner">
           <div>
-            <span className="section-kicker">
-              {attempt.status === "IN_PROGRESS"
-                ? "Attempt in progress"
-                : "Review"}
-            </span>
             <h3>{attempt.questions.length} questions</h3>
             <p>
               {attempt.status === "IN_PROGRESS"
@@ -350,7 +345,7 @@ export function PracticePage() {
                     onClick={() => void submit()}
                     disabled={busy}
                   >
-                    <Send size={16} /> Submit attempt
+                    <Send size={16} /> Finish attempt
                   </button>
                 </>
               ) : (
@@ -405,36 +400,29 @@ export function PracticePage() {
           </button>
         </div>
       )}
-      <div className="practice-banner surface-card">
-        <div>
-          <span className="section-kicker">Safe learning mode</span>
-          <h3>Practice stays separate from released results</h3>
-          <p>
-            Only rights-confirmed, teacher-approved questions appear here.
-            Answers and explanations stay hidden until review.
-          </p>
-        </div>
-        <LockKeyhole size={28} />
-      </div>
-      <div className="practice-grid">
+      <p>
+        Practice scores stay separate from school results. Solutions appear
+        after submission.
+      </p>
+      <div className="practice-list">
         {loading ? (
           <div className="surface-card empty-state">
             Loading learning sets...
           </div>
         ) : sets.length ? (
           sets.map((item) => (
-            <article className="surface-card practice-card" key={item.id}>
+            <article className="practice-card" key={item.id}>
               <BookOpen size={20} />
-              <span className="section-kicker">
+              <h3>{item.title}</h3>
+              <p>
                 {item.subject}
                 {item.topic ? ` - ${item.topic}` : ""}
-              </span>
-              <h3>{item.title}</h3>
+              </p>
               <p>
                 {item.kind === "MOCK"
                   ? `Timed mock - ${item.duration_minutes ?? "no"} minute limit`
                   : "Self-paced practice"}{" "}
-                · Version {item.version}
+                Version {item.version}
               </p>
               <div className="practice-meta">
                 <span>
@@ -465,13 +453,12 @@ export function PracticePage() {
       {plan && (
         <div className="practice-grid practice-support-grid">
           <article className="surface-card">
-            <span className="section-kicker">Weekly revision plan</span>
             <h3>Focus for this week</h3>
             {plan.focus_topics.length ? (
               plan.focus_topics.map((item) => (
                 <p key={`${item.subject}-${item.topic}`}>
                   {item.subject}
-                  {item.topic ? ` · ${item.topic}` : ""} — {item.percentage}%
+                  {item.topic ? `, ${item.topic}` : ""} — {item.percentage}%
                   recent score
                 </p>
               ))
@@ -485,13 +472,12 @@ export function PracticePage() {
             </ul>
           </article>
           <article className="surface-card">
-            <span className="section-kicker">Reading room</span>
             <h3>Approved passages</h3>
             {readings.length ? (
               readings.map((item) => (
                 <details key={item.id}>
                   <summary>
-                    {item.title} · {item.subject}
+                    {item.title}, {item.subject}
                   </summary>
                   <p>{item.body}</p>
                 </details>
@@ -501,10 +487,10 @@ export function PracticePage() {
             )}
             {plan.exam_dates.length > 0 && (
               <>
-                <span className="section-kicker">Upcoming exams</span>
+                <h3>Upcoming exams</h3>
                 {plan.exam_dates.map((item) => (
                   <p key={`${item.subject}-${item.date}`}>
-                    {item.subject} · {item.date}
+                    {item.subject}, {item.date}
                   </p>
                 ))}
               </>

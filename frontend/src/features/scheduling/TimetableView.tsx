@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
-import { CalendarRange, RefreshCcw, Sparkles } from "lucide-react";
+import { CalendarRange, RefreshCcw, CalendarPlus } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
 import type {
@@ -380,7 +380,7 @@ export function TimetableView() {
               onClick={generate}
               disabled={!termId || generating || loading}
             >
-              <Sparkles size={16} />{" "}
+              <CalendarPlus size={16} />{" "}
               {generating ? "Generating…" : "Generate timetable"}
             </button>
           )}
@@ -442,13 +442,13 @@ export function TimetableView() {
         <div hidden={agenda} className="timetable-scroll">
           <table className="timetable-table">
             <caption>
-              {terms.find((t) => t.id === termId)?.name} ·{" "}
+              {terms.find((t) => t.id === termId)?.name},{" "}
               {classes.find((c) => c.id === classId)?.name}
               {teacherFilter &&
-                " · " +
+                ", " +
                   teachers.find(([id]) => String(id) === teacherFilter)?.[1]}
               {roomFilter &&
-                " · " + rooms.find(([id]) => String(id) === roomFilter)?.[1]}
+                ", " + rooms.find(([id]) => String(id) === roomFilter)?.[1]}
             </caption>
             <thead>
               <tr>
@@ -521,8 +521,8 @@ export function TimetableView() {
                               {canGenerate && (
                                 <>
                                   <small>
-                                    {entry.published ? "Published" : "Draft"} ·
-                                    v{entry.publication_version}
+                                    {entry.published ? "Published" : "Draft"}, v
+                                    {entry.publication_version}
                                   </small>
                                   <button
                                     onClick={() =>

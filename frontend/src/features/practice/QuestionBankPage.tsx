@@ -77,7 +77,7 @@ function ClassSummary() {
       <p role="status">{message}</p>
       {topics.map((row) => (
         <p key={row.subject + row.topic}>
-          {row.subject} · {row.topic} ·{" "}
+          {row.subject}, {row.topic},{" "}
           {row.average_percentage === null
             ? "No marks"
             : row.average_percentage + "%"}{" "}
@@ -171,9 +171,8 @@ export function QuestionBankPage() {
     }
   };
   return (
-    <section className="feature-page">
+    <section className="feature-page ng-bank">
       <div className="page-intro">
-        <span className="eyebrow">Academic content control</span>
         <h2>Question bank</h2>
         <p>
           Create versioned learning sets, add sourced questions, and approve
@@ -192,56 +191,68 @@ export function QuestionBankPage() {
       <div className="operations-grid">
         <section className="surface-card operations-card">
           <BookOpenCheck size={20} />
-          <span className="section-kicker">New set</span>
-          <h3>Prepare an approval candidate</h3>
-          <input
-            className="text-input"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Set title"
-          />
-          <input
-            className="text-input"
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            placeholder="Source reference"
-          />
-          <input
-            className="text-input"
-            type="number"
-            min={1}
-            max={300}
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            placeholder="Mock minutes (blank for practice)"
-          />
-          <select
-            value={subjectId}
-            onChange={(event) => {
-              setSubjectId(event.target.value);
-              setTopic("");
-            }}
-          >
-            {data?.subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-          >
-            <option value="">Choose a topic</option>
-            {data?.topics
-              .filter((t) => t.subject_id === Number(subjectId))
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
+
+          <h3>Create a practice set</h3>
+          <label>
+            Set title
+            <input
+              className="text-input"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <label>
+            Source reference
+            <input
+              className="text-input"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            />
+          </label>
+          <label>
+            Mock minutes (blank for practice)
+            <input
+              className="text-input"
+              type="number"
+              min={1}
+              max={300}
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+            />
+          </label>
+          <label>
+            Subject
+            <select
+              value={subjectId}
+              onChange={(event) => {
+                setSubjectId(event.target.value);
+                setTopic("");
+              }}
+            >
+              {data?.subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
                 </option>
               ))}
-          </select>
+            </select>
+          </label>
+          <label>
+            Topic
+            <select
+              aria-label="Topic"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            >
+              <option value="">Choose a topic</option>
+              {data?.topics
+                .filter((t) => t.subject_id === Number(subjectId))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </select>
+          </label>
           <label>
             <input
               type="checkbox"
@@ -260,43 +271,54 @@ export function QuestionBankPage() {
         </section>
         <section className="surface-card operations-card">
           <BookOpenCheck size={20} />
-          <span className="section-kicker">Add question</span>
-          <h3>Selected set</h3>
-          <select
-            value={selectedSet ?? ""}
-            onChange={(event) => setSelectedSet(Number(event.target.value))}
-          >
-            {data?.sets.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-          <textarea
-            className="text-input"
-            rows={3}
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Question prompt"
-          />
-          <input
-            className="text-input"
-            value={answer}
-            onChange={(event) => setAnswer(event.target.value)}
-            placeholder="Private answer key"
-          />
-          <input
-            className="text-input"
-            value={options}
-            onChange={(e) => setOptions(e.target.value)}
-            placeholder="Optional choices, comma separated"
-          />
-          <input
-            className="text-input"
-            value={explanation}
-            onChange={(e) => setExplanation(e.target.value)}
-            placeholder="Explanation after submission"
-          />
+
+          <h3>Add a question</h3>
+          <label>
+            Practice set
+            <select
+              value={selectedSet ?? ""}
+              onChange={(event) => setSelectedSet(Number(event.target.value))}
+            >
+              {data?.sets.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Question prompt
+            <textarea
+              className="text-input"
+              rows={3}
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+            />
+          </label>
+          <label>
+            Private answer key
+            <input
+              className="text-input"
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+            />
+          </label>
+          <label>
+            Optional choices, comma separated
+            <input
+              className="text-input"
+              value={options}
+              onChange={(e) => setOptions(e.target.value)}
+            />
+          </label>
+          <label>
+            Explanation after submission
+            <input
+              className="text-input"
+              value={explanation}
+              onChange={(e) => setExplanation(e.target.value)}
+            />
+          </label>
           <button
             className="button button-secondary"
             type="button"
@@ -323,7 +345,7 @@ export function QuestionBankPage() {
                 <td>
                   <strong>{item.title}</strong>
                   <small>
-                    {item.subject} · {item.kind}
+                    {item.subject}, {item.kind}
                   </small>
                 </td>
                 <td>

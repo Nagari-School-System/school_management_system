@@ -87,86 +87,87 @@ export function AttendanceReviewPage() {
           {error}
         </div>
       )}
-      <div
-        className="surface-card table-wrap"
-        tabIndex={0}
-        role="region"
-        aria-label="Attendance corrections"
-      >
-        <table>
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Method</th>
-              <th>Absence reason / note</th>
-              <th>Approval</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  <strong>{row.student}</strong>
-                  <small>{row.admission_number}</small>
-                </td>
-                <td>{row.date}</td>
-                <td>
-                  <select
-                    aria-label={"Attendance status for " + row.student}
-                    value={row.status}
-                    onChange={(e) =>
-                      setRows((items) =>
-                        items.map((item) =>
-                          item.id === row.id
-                            ? { ...item, status: e.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                  >
-                    {["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </td>
-                <td>{row.method}</td>
-                <td>
-                  <input
-                    aria-label={"Reason for " + row.student}
-                    className="text-input"
-                    value={notes[row.id] ?? ""}
-                    onChange={(event) =>
-                      setNotes((old) => ({
-                        ...old,
-                        [row.id]: event.target.value,
-                      }))
-                    }
-                    placeholder={
-                      row.status === "ABSENT" ? "Reason" : "Optional note"
-                    }
-                  />
-                </td>
-                <td>
-                  <button
-                    className="button button-secondary"
-                    type="button"
-                    onClick={() => void approve(row)}
-                  >
-                    <Check size={15} /> Save
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {!rows.length && (
+      {rows.length ? (
+        <div
+          className="surface-card table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Attendance corrections"
+        >
+          <table>
+            <thead>
               <tr>
-                <td colSpan={6}>No attendance records match this filter.</td>
+                <th>Student</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>Absence reason / note</th>
+                <th>Approval</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <strong>{row.student}</strong>
+                    <small>{row.admission_number}</small>
+                  </td>
+                  <td>{row.date}</td>
+                  <td>
+                    <select
+                      aria-label={"Attendance status for " + row.student}
+                      value={row.status}
+                      onChange={(e) =>
+                        setRows((items) =>
+                          items.map((item) =>
+                            item.id === row.id
+                              ? { ...item, status: e.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    >
+                      {["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>{row.method}</td>
+                  <td>
+                    <input
+                      aria-label={"Reason for " + row.student}
+                      className="text-input"
+                      value={notes[row.id] ?? ""}
+                      onChange={(event) =>
+                        setNotes((old) => ({
+                          ...old,
+                          [row.id]: event.target.value,
+                        }))
+                      }
+                      placeholder={
+                        row.status === "ABSENT" ? "Reason" : "Optional note"
+                      }
+                    />
+                  </td>
+                  <td>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={() => void approve(row)}
+                    >
+                      <Check size={15} /> Save
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        !error && (
+          <p className="ng-empty">No attendance records match this filter.</p>
+        )
+      )}
     </section>
   );
 }

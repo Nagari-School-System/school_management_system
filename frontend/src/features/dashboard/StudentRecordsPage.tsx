@@ -92,7 +92,7 @@ export function StudentRecordsPage() {
                       <span>
                         <strong>{grade.subject}</strong>
                         <small>
-                          {grade.assessment} · {grade.term}
+                          {grade.assessment}, {grade.term}
                         </small>
                       </span>
                       <b>

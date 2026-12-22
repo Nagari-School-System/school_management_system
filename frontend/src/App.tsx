@@ -26,7 +26,6 @@ import "@fontsource-variable/source-serif-4";
 import "./design/tokens.css";
 import "./styles.css";
 import "./visual-refresh.css";
-import "./journal.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

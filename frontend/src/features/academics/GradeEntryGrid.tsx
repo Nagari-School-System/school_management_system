@@ -155,12 +155,12 @@ export function GradeEntryGrid({
         <div>
           <h3>
             {data
-              ? `${data.assessment.title} · ${data.assessment.subject}`
+              ? `${data.assessment.title}, ${data.assessment.subject}`
               : "Grade entry"}
           </h3>
           <p>
             {data
-              ? `${data.assessment.class_name} · scores out of ${maxScore}`
+              ? `${data.assessment.class_name}, scores out of ${maxScore}`
               : "Review and save assessment scores."}
           </p>
         </div>

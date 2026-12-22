@@ -43,7 +43,7 @@ const {chromium}=require("playwright-core"),path=require("path"),fs=require("fs"
  await page.waitForTimeout(1200);assert.equal(question.answer,"A");
  assert.equal(await page.getByText("Ask for a hint").count(),0);
  await page.reload();await start.press("Enter");await input.waitFor();assert(await input.isChecked());
- await page.getByRole("button",{name:"Submit attempt"}).press("Enter");await page.getByText(/Correct solution/).waitFor();
+ await page.getByRole("button",{name:"Finish attempt"}).press("Enter");await page.getByText(/Correct solution/).waitFor();
  }else await page.getByRole("heading",{name:"Barcode scanner"}).waitFor();
  if(role!=="STUDENT"){
  const field=page.locator("#barcode-token");

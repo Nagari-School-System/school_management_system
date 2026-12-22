@@ -262,3 +262,28 @@
 .ng-desk > * {
   min-width: 0;
 }
+
+.handover {padding:1.25rem}
+.handover form,.handover label {display:grid; gap:.8rem; max-width:32rem}
+.handover form {margin-top:1rem}
+.handover label:has(input[type="checkbox"]) {display:flex; align-items:center}
+
+.ng-bank label {display:grid; gap:.5rem; font-weight:600; min-width:0}
+.ng-bank label:has([type=checkbox]) {display:flex; align-items:center; min-height:44px; cursor:pointer}
+.ng-bank :is(input,textarea,select) {min-height:44px;max-width:100%;min-width:0;font:400 1rem var(--ng-body)}
+.ng-bank select {padding:.5rem;background:white;color:var(--ng-text);border:1px solid var(--ng-edge);border-radius:var(--ng-corner)}
+.ng-bank input[type=checkbox] {width:44px;accent-color:var(--ng-action)}
+.ng-bank h3, .practice-card h3, .family-card h3 {font:600 1.375rem var(--ng-display);margin:0}
+.family-card {padding:1rem 0; min-width:0}
+.family-card > svg {display:none}
+.family-card p {margin:0}
+.family-grid .family-card:first-child {background:var(--ng-paper);padding:1.5rem;border-radius:var(--ng-panel)}
+.practice-list {display:grid;gap:1rem}
+.practice-list .practice-card {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;padding:1rem;background:var(--ng-paper)}
+.practice-list .practice-card > :not(button) {grid-column:1;margin:0}
+.practice-list .practice-card > svg {display:none}
+.practice-list .practice-card > button {grid-column:2;grid-row:1/4;align-self:center}
+@media(max-width:600px){.practice-list .practice-card > button {grid-column:1;grid-row:auto}}
+:where(button,a,summary):active {text-decoration:underline}
+:where(button,a,summary):hover {text-underline-offset:3px}
+:where(select,textarea,summary):focus-visible {outline:3px solid var(--ng-focus);outline-offset:2px}

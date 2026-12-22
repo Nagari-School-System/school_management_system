@@ -157,7 +157,7 @@ export function ParentPortalPage() {
               >
                 <strong>{child.name}</strong>
                 <span>
-                  {child.class} · {child.admission_number}
+                  {child.class}, {child.admission_number}
                 </span>
               </button>
             ))}
@@ -169,20 +169,20 @@ export function ParentPortalPage() {
           )}
           {selected && (
             <div key={selected.id} className="family-grid">
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <GraduationCap size={20} />
-                <span className="section-kicker">Published results</span>
-                <h3>
+                <h3>Published results</h3>
+                <p>
                   {selected.grades.length} released result
                   {selected.grades.length === 1 ? "" : "s"}
-                </h3>
+                </p>
                 {selected.grades.slice(0, 5).map((grade) => (
                   <div
                     className="compact-row"
                     key={`${grade.subject}-${grade.assessment}`}
                   >
                     <span>
-                      {grade.subject} · {grade.assessment}
+                      {grade.subject}, {grade.assessment}
                     </span>
                     <strong>
                       {grade.score}/{grade.max_score}
@@ -195,13 +195,13 @@ export function ParentPortalPage() {
                   </p>
                 )}
               </section>
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <Users size={20} />
-                <span className="section-kicker">Attendance</span>
-                <h3>
-                  {selected.attendance.present + selected.attendance.late}{" "}
-                  attended days
-                </h3>
+                <h3>Attendance</h3>
+                <p>
+                  {selected.attendance.present + selected.attendance.late} days
+                  attended
+                </p>
                 <div className="compact-row">
                   <span>Present</span>
                   <strong>{selected.attendance.present}</strong>
@@ -215,17 +215,17 @@ export function ParentPortalPage() {
                   <strong>{selected.attendance.absent}</strong>
                 </div>
               </section>
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <CreditCard size={20} />
-                <span className="section-kicker">Fees</span>
-                <h3>
+                <h3>Fees</h3>
+                <p>
                   {selected.invoices.length} invoice
                   {selected.invoices.length === 1 ? "" : "s"}
-                </h3>
+                </p>
                 {selected.invoices.slice(0, 5).map((invoice) => (
                   <div className="compact-row" key={invoice.number}>
                     <span>
-                      {invoice.number} · {invoice.status}
+                      {invoice.number}, {invoice.status}
                     </span>
                     <strong>
                       ₦{Number(invoice.balance).toLocaleString("en-NG")}
@@ -236,13 +236,13 @@ export function ParentPortalPage() {
                   <p className="quiet-state">No invoices are available.</p>
                 )}
               </section>
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <Library size={20} />
-                <span className="section-kicker">Library</span>
-                <h3>
+                <h3>Library</h3>
+                <p>
                   {selected.library.length} recent loan
                   {selected.library.length === 1 ? "" : "s"}
-                </h3>
+                </p>
                 {selected.library.slice(0, 4).map((loan) => (
                   <div
                     className="compact-row"
@@ -256,20 +256,20 @@ export function ParentPortalPage() {
                   <p className="quiet-state">No library loans are recorded.</p>
                 )}
               </section>
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <Route size={20} />
-                <span className="section-kicker">Transport</span>
-                <h3>{selected.transport?.route ?? "No active route"}</h3>
+                <h3>Transport</h3>
+                <p>{selected.transport?.route ?? "No active route"}</p>
                 <p>
                   {selected.transport
                     ? `Pickup: ${selected.transport.pickup_stop || "Not specified"}`
                     : "No active transport assignment is available."}
                 </p>
               </section>
-              <section className="surface-card family-card">
+              <section className="family-card">
                 <CalendarDays size={20} />
-                <span className="section-kicker">Calendar</span>
-                <h3>{selected.calendar.length} scheduled lessons</h3>
+                <h3>Calendar</h3>
+                <p>{selected.calendar.length} scheduled lessons</p>
                 {selected.calendar.slice(0, 5).map((lesson, index) => (
                   <div
                     className="compact-row"
@@ -278,7 +278,7 @@ export function ParentPortalPage() {
                     <span>
                       {lesson.subject}
                       <small>
-                        Day {lesson.weekday} · {lesson.start.slice(0, 5)}-
+                        Day {lesson.weekday}, {lesson.start.slice(0, 5)}-
                         {lesson.end.slice(0, 5)}
                       </small>
                     </span>

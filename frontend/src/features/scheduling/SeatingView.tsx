@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { AxiosError } from "axios";
-import { Armchair, Sparkles } from "lucide-react";
+import { Armchair, CalendarPlus } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
 import type {
@@ -106,7 +106,7 @@ export function SeatingView() {
           >
             {papers.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.examination} · {p.subject} ({p.exam_date}) —{" "}
+                {p.examination}, {p.subject} ({p.exam_date}) —{" "}
                 {p.candidate_count} candidates
               </option>
             ))}
@@ -119,7 +119,7 @@ export function SeatingView() {
             onClick={generate}
             disabled={!paperId || generating}
           >
-            <Sparkles size={16} />{" "}
+            <CalendarPlus size={16} />{" "}
             {generating ? "Seating…" : "Generate seating"}
           </button>
         )}
@@ -166,14 +166,12 @@ export function SeatingView() {
               <div className="seating-hall" key={hall.room}>
                 <div className="panel-heading">
                   <div>
-                    <span className="eyebrow">Hall</span>
                     <h3>{hall.room}</h3>
                   </div>
                   <span className="muted">{hall.seats.length} seated</span>
                 </div>
                 <p>
-                  {papers.find((p) => p.id === paperId)?.exam_date} •{" "}
-                  {hall.room}
+                  {papers.find((p) => p.id === paperId)?.exam_date}, {hall.room}
                 </p>
                 <details>
                   <summary>Seat register</summary>
@@ -202,7 +200,7 @@ export function SeatingView() {
                             ? `seat filled ${toneForClass(seat.class_id)}`
                             : "seat"
                         }
-                        title={seat ? `${seat.name} · ${seat.class}` : "Empty"}
+                        title={seat ? `${seat.name}, ${seat.class}` : "Empty"}
                       >
                         {seat ? seat.admission_number.slice(-3) : ""}
                       </div>

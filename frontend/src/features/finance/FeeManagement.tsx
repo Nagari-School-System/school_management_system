@@ -115,12 +115,12 @@ function Ledger({
       </summary>
       {invoice.instalments.map((i) => (
         <p key={i.due}>
-          {i.due} · {formatCurrency(i.amount)}
+          {i.due}, {formatCurrency(i.amount)}
         </p>
       ))}
       {invoice.adjustments.map((a, i) => (
         <p key={i}>
-          {a.kind} · {formatCurrency(a.amount)}
+          {a.kind}, {formatCurrency(a.amount)}
         </p>
       ))}
       {invoice.receipts.map((r) => (

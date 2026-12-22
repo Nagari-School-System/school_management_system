@@ -68,3 +68,24 @@ node checks/scheduleui.cjs
 The first script writes redesign0.png through redesign11.png to the temporary directory. Tab to Need help, press Enter, then Escape and verify focus returns. Check password reveal, submit a fictional code with a leading zero, verify the failed sign-in message, then retry. Check the pending enrollment reminder. Verify the lesson table by keyboard and inspect the empty term and unavailable notices examples. Browser fixtures do not exercise production authentication.
 
 [Integrated redesign evidence and test instructions](review/README.md)
+
+## Unvibe audit on PR 45
+
+A school register should make the right lesson, learner or action easy to find with one hand.
+
+The audit follows Koladele Olaitan’s Unvibe prompt and the website examples from the AI Design Kit. Use Source Serif 4 for the visual hierarchy of a printed register and Source Sans 3 for legibility in dense records. Keep the courtyard for orientation on the entry and overview pages. Task screens give priority to the record itself.
+
+| Finding | Change |
+|---|---|
+| Academic and schedule headings measured 3.96 to 1 | Changed to #455e57 on #f2f7f4, now 6.48 to 1 |
+| 36px score inputs and 42–43px controls | Increased to at least 44px on the tested phone layouts |
+| Repeated uppercase categories and dotted metadata | Replaced them with descriptive headings and inline context |
+| Approval forms relied on placeholders | Added persistent field labels in the question bank |
+| Old student theme and decorative gradients | Removed unused theme rules and moved the remaining handover styles |
+| Narrow attendance table broke words apart | Show a separate empty message and keep populated rows inside a labelled scroll region |
+
+Run `node checks/unvibe.cjs` from the root after the Chrome setup above. Set NAGARI_CAPTURE to a folder to save screenshots. This is a project-specific check built for Nagari. It uses synthetic records, blocks external requests and tests 17 route scenarios at 390px and 1440px. The script prints foreground/background ratios, the number of text elements using the primary pair and failures. It samples default visible states, measures computed solid colours and checks selected phone controls. It cannot certify every dialog, disabled state, image, transparency layer, keyboard interaction or assistive technology.
+
+The final pass observed 68 primary-colour text or background uses across 34 renders. Text ratios ranged from 5.54 to 21. The primary action measured 10.74 on white. The primary brand pair is used for identity and actions. Dark ink carries ordinary content.
+
+[Practice](STUDENT--practice-390.png) / [Family records](PARENT--parent-portal-390.png) / [Question bank](PRINCIPAL--practice-question-bank-1440.png) / [Grades](PRINCIPAL--academics-390.png)

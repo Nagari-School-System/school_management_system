@@ -11,7 +11,7 @@ import {
   Menu,
   ScanLine,
   ShieldCheck,
-  Sparkles,
+  NotebookPen,
   Users,
   X,
 } from "lucide-react";
@@ -62,11 +62,11 @@ const links: {
     icon: BookOpen,
     roles: ["STUDENT"],
   },
-  { to: "/practice", label: "Practice", icon: Sparkles, roles: ["STUDENT"] },
+  { to: "/practice", label: "Practice", icon: NotebookPen, roles: ["STUDENT"] },
   {
     to: "/practice/question-bank",
     label: "Question bank",
-    icon: Sparkles,
+    icon: NotebookPen,
     roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   },
   {
