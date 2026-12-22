@@ -1,0 +1,69 @@
+[class^="ng-"] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--ng-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+.ng-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  min-height: 3.25rem;
+  padding: .75rem var(--ng-room);
+  border-radius: var(--ng-corner);
+  border: none;
+  color: white;
+  background: var(--ng-action);
+  font-size: var(--ng-lead);
+  font-weight: 650;
+}
+.ng-action:hover { background: var(--ng-hover); }
+.ng-action:active { background: var(--ng-text); }
+.ng-action:disabled { cursor: not-allowed; background: var(--ng-subtle); }
+.ng-action[aria-busy=true] { cursor: progress; }
+.ng-field label { display: block; margin-bottom: .5rem; font-weight: 600; }
+.ng-field > div { position: relative; }
+.ng-field input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--ng-edge);
+  border-radius: var(--ng-corner);
+  background: white;
+  color: var(--ng-text);
+  font-size: 1rem;
+}
+.ng-field input:hover { border-color: var(--ng-action); }
+.ng-field input:not(:last-child) { padding-right: 3.25rem; }
+.ng-field small { display: block; margin-top: .5rem; font-size: var(--ng-small); color: var(--ng-subtle); }
+.ng-field button, .ng-dialog button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: transparent;
+  color: var(--ng-subtle);
+  border: none;
+}
+.ng-field button:hover, .ng-dialog button:hover { background: var(--ng-wash); }
+.ng-message, .ng-empty { padding: var(--ng-gap); border-radius: var(--ng-corner); background: var(--ng-paper); color: var(--ng-subtle); }
+.ng-message[role=alert] { color: var(--ng-danger); background: var(--ng-danger-bg); }
+.ng-link { padding: 0; background: none; border: none; }
+.ng-dialog { color: var(--ng-text); border: none; border-radius: var(--ng-panel); max-width: min(90vw, 27rem); padding: var(--ng-section); }
+.ng-dialog::backdrop { background: #14262285; }
+.ng-register { overflow-x: auto; font-variant-numeric: tabular-nums; }
+.ng-register table { width: 100%; text-align: left; border-collapse: collapse; }
+.ng-register caption { position: absolute; clip-path: inset(50%); }
+.ng-register :is(th,td) { padding: 1rem .5rem; border-bottom: 1px solid var(--ng-rule); }
+.ng-register th { color: var(--ng-subtle); font-weight: 600; }
+.ng-register tbody tr:hover { background: var(--ng-paper); }
+
+.ng-overview a:active, .ng-support :is(a,button):active { color: var(--ng-hover); }
+.ng-dialog button:active, .ng-field button:active { background: var(--ng-rule); }
+.ng-field input:disabled { background: var(--ng-paper); color: var(--ng-subtle); }
+@media (prefers-reduced-motion: reduce) {
+  .ng-signin *, .app-shell * { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,48 @@
+.ng-signin {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+  background: var(--ng-surface);
+  color: var(--ng-text);
+  font: 400 1rem/1.45 var(--ng-body);
+}
+.ng-campus {
+  display: flex;
+  flex-direction: column;
+  background: var(--ng-wash);
+  color: var(--ng-action);
+  justify-content: space-between;
+  padding-top: clamp(2rem, 5vw, 5rem);
+}
+.ng-wordmark, .ng-intro { margin-inline: clamp(2rem, 5vw, 5rem); }
+.ng-wordmark { display: flex; align-items: center; gap: .75rem; font: 650 2rem/1 var(--ng-display); letter-spacing: -.045em; }
+.ng-intro { padding-block: 3rem 1rem; }
+.ng-intro h1, .ng-signin h2 {
+  margin: 0;
+  font: 550 clamp(3rem,5vw,6rem)/1.07 var(--ng-display);
+  letter-spacing: -.045em;
+}
+.ng-intro p { margin: 1.5rem 0 0; max-width: 23em; font-size: clamp(1.125rem,1.5vw,1.375rem); }
+.ng-courtyard { width: 100%; height: auto; display: block; }
+.ng-signin form {
+  display: grid;
+  width: min(27rem, 80%);
+  gap: var(--ng-room);
+  margin: auto;
+  padding-block: 3rem;
+}
+.ng-signin h2 { font-size: clamp(2.25rem, 4vw, 3rem); }
+.ng-signin form > p { margin: -1rem 0 .5rem; color: var(--ng-subtle); font-size: var(--ng-lead); }
+.ng-signin .ng-dialog h2 { font-size: var(--ng-title); }
+.ng-support { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.ng-support :is(button.ng-link,a) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ng-action); text-decoration: underline; text-underline-offset: 4px; }
+.ng-support :is(button.ng-link,a):hover { text-decoration-thickness: 2px; }
+@media (max-width: 48rem) {
+  .ng-signin { display: block; }
+  .ng-campus { padding: 0; position: relative; min-height: 7rem; overflow: hidden; justify-content: center; }
+  .ng-wordmark { margin-left: 6%; font-size: 1.625rem; gap: .5rem; }
+  .ng-wordmark img { width: 32px; }
+  .ng-intro { display: none; }
+  .ng-courtyard { position: absolute; width: min(55%, 16rem); bottom: 0; right: -3%; }
+  .ng-signin form { width: min(27rem,88%); padding-block: 2rem; gap: 1.25rem; }
+}

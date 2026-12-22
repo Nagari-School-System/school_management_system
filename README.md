@@ -1,5 +1,7 @@
 # Nagari school management system
 
+[Interface guide and before-and-after screenshots](docs/design/README.md)
+
 Nagari helps school staff record attendance, publish results, schedule classes and exams, and manage fees. Students sign in to view their own records, timetables and notices.
 
 [Local setup](#local-setup) · [Contributor guide](CONTRIBUTING.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Open issues](https://github.com/Nagari-School-System/school_management_system/issues) · [License](LICENSE)
