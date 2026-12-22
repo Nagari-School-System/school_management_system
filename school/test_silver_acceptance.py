@@ -158,3 +158,48 @@ class SilverAcceptance(TestCase):
         self.assertEqual(dashboard["library"][0]["status"], "RETURNED")
         self.assertEqual(dashboard["inventory"][0]["quantity"], 1)
         self.assertEqual(len(dashboard["leave"]), 1)
+
+    def test_moderation_and_frozen_pdf(self):
+        import sys
+        from .academic_services import revision_html
+        from .models import ReportCardRevision, AuditLog
+        dates = dict(start_date=self.today, end_date=self.today + timedelta(days=90))
+        term = Term.objects.create(session=AcademicSession.objects.create(name="Spring", **dates), number=1, **dates)
+        topic = LearningTopic.objects.create(subject=self.subject, name="Writing")
+        SubjectAssignment.objects.create(subject=self.subject, term=term, school_class=self.group, teacher=self.staff)
+        self.auth(self.staff.user)
+        note = self.post("academics/lesson-notes/", topic_id=topic.pk, class_id=self.group.pk,
+                         term_id=term.pk, scheme_week=4, title="Writing", content="Outline")
+        path = "academics/report-cards/publish/"
+        def release(**options):
+            return self.post(path, student_id=self.child.pk, term_id=term.pk, **options)
+        self.assertEqual(release().status_code, 403)
+        lead = User.objects.create_user(username="reviewer", role="PRINCIPAL", password="test")
+        jwt = self.post("token/", username="reviewer", password="test", otp=fixture_code(lead)).json()["access"]
+        self.client.defaults["HTTP_AUTHORIZATION"] = "Bearer " + jwt
+        args = dict(term=term, school_class=self.group, subject=self.subject, topic=topic, max_score=20)
+        first = Assessment.objects.create(**args, title="CA", weight=25)
+        second = Assessment.objects.create(**args, title="Exam", weight=75)
+        self.assertEqual(release().status_code, 409)
+        self.assertEqual(self.post(f"academics/lesson-notes/{note.json()['id']}/approve/").status_code, 200)
+        Grade.objects.create(assessment=first, student=self.child, score=10)
+        self.assertEqual(release().json()["missing_assessment_ids"], [second.pk])
+        grade = Grade.objects.create(assessment=second, student=self.child, score=20)
+        self.assertEqual(release(preview=True).json()["average"], "87.50")
+        self.assertFalse(ReportCardRevision.objects.exists())
+        self.assertEqual(release().status_code, 200)
+        grade.score = 12
+        grade.save()
+        self.assertEqual(release().status_code, 409)
+        original = revision_html(ReportCardRevision.objects.get())
+        self.assertIn("20.00 / 20.00", original)
+        self.assertNotIn("Position", original)
+        self.assertEqual(release(include_rank=True, correction_reason="Recount").json()["overall_average"], "57.50")
+        self.assertIn("Position among released reports 1", revision_html(ReportCardRevision.objects.first()))
+        self.assertTrue(AuditLog.objects.filter(model_name="ReportCard", details__event="corrected").exists())
+        url = f"/api/academics/report-cards/{self.child.pk}/{term.pk}/pdf/"
+        self.auth(self.children[2].user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.auth(self.parent.user)
+        if sys.platform != "win32":
+            self.assertTrue(self.client.get(url).content.startswith(b"%PDF"))

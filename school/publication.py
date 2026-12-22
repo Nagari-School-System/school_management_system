@@ -3,7 +3,7 @@ from .models import Grade, ReportCard
 
 
 def grade_rows(grades):
-    return [dict(topic=g.assessment.topic.name if g.assessment.topic_id else None, subject=g.assessment.subject.name, assessment=g.assessment.title,
+    return [dict(weight=str(g.assessment.weight), topic=g.assessment.topic.name if g.assessment.topic_id else None, subject=g.assessment.subject.name, assessment=g.assessment.title,
                  score=str(g.score), max_score=str(g.assessment.max_score), term=str(g.assessment.term))
             for g in grades]
 

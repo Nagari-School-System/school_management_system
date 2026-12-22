@@ -102,3 +102,9 @@ All rights reserved. See the [license notice](LICENSE) for terms and exceptions.
 ## Release rehearsal
 
 Read the [acceptance record and recovery runbook](docs/HANDOVER.md) before enabling new workflows. Run `python rehearse_restore.py` after installing test requirements for the disposable synthetic restore check.
+
+### Moderating results
+
+Use authenticated POST requests under /api/academics/. Assigned teachers create topics at topics/ and submit lesson-notes/ with topic_id, term_id, class_id, scheme_week (1–52), title and content. A different principal or administrator checks the weekly scheme and approves the topic and content together at lesson-notes/{id}/approve/. Configure Assessment weights, maximum scores and topic links in Django admin. Relative weights apply across the term.
+
+Leadership reviews report-cards/publish/ with student_id, term_id and preview set to true. Check each mark and weighted average before repeating without preview to sign off. Recheck after concurrent changes. Position is off unless include_rank is true and counts higher released class averages at that moment. Corrections require correction_reason. Leadership can inspect report-cards/{student_id}/{term_id}/revisions/. The learner, linked guardians and leadership can GET report-cards/{student_id}/{term_id}/pdf/ with the same bearer authentication. PDF generation requires WeasyPrint native libraries. Older reports without frozen scores need a reviewed reissue.

@@ -302,6 +302,7 @@ class ReadingPassage(TimestampedModel):
 
 
 class LessonNote(TimestampedModel):
+    scheme_week = models.PositiveSmallIntegerField(default=1)
     STATUS_CHOICES = [("DRAFT", "Draft"), ("SUBMITTED", "Submitted"), ("APPROVED", "Approved")]
     topic = models.ForeignKey(LearningTopic, on_delete=models.PROTECT, related_name="lesson_notes")
     term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="lesson_notes")

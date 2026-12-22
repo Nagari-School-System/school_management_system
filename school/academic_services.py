@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from io import BytesIO
 
-from weasyprint import HTML
+from django.utils.html import format_html, format_html_join
 
 REPORT_CARD_TEMPLATE = """
 <html>
@@ -129,6 +129,7 @@ def generate_report_card_pdf(score_data: dict, school_name: str = "Nagari School
     )
 
     buffer = BytesIO()
+    from weasyprint import HTML
     HTML(string=html).write_pdf(buffer)
     buffer.seek(0)
     return buffer
@@ -180,3 +181,22 @@ def build_score_dict(student, term, school_name: str = "Nagari School") -> dict:
         "teacher_comment": report_card.teacher_comment if report_card else "",
         "principal_comment": "",
     }
+
+
+def revision_html(revision):
+    data = revision.snapshot
+    rows = format_html_join("", "<tr><td>{}</td><td>{}</td><td>{} / {}</td><td>{}</td></tr>",
+                            ((g["subject"], g["assessment"], g["score"], g["max_score"], g.get("weight", "-"))
+                             for g in data["grades"]))
+    rank = format_html("<p>Position among released reports {}</p>", data["rank"]) if data.get("rank") else ""
+    card = revision.report_card
+    return format_html(
+        "<h1>Report card</h1><p>{} · {} · Revision {}</p>"
+        "<table cellpadding='6'><tr><th>Subject</th><th>Assessment</th><th>Score</th><th>Weight</th></tr>{}</table>"
+        "<p>Weighted average {}%</p>{}", card.student.admission_number, card.term, revision.version,
+        rows, revision.overall_average, rank)
+
+
+def revision_pdf(revision):
+    from weasyprint import HTML
+    return HTML(string=revision_html(revision)).write_pdf()

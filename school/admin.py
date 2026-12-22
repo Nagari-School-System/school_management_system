@@ -87,7 +87,7 @@ class AuditLogAdmin(admin.ModelAdmin):
 
 # Keep every operational module manageable from the existing Django admin.
 for _model in (
-    Enrollment, AttendanceConfig, AttendanceRecord, StaffAttendance, SubjectAssignment, Assessment, Grade, ReportCard,
+    Enrollment, AttendanceConfig, AttendanceRecord, StaffAttendance, SubjectAssignment, Assessment, Grade,
     Room, Examination, ExamPaper, ExamCandidate, FeeStructure, Invoice,
     InvoiceItem, ParentProfile, ParentStudent, Announcement, Message, LeaveType,
     LeaveRequest, PayrollRecord, Notification, LibraryBook, LibraryLoan, Vehicle,

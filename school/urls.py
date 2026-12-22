@@ -48,6 +48,7 @@ urlpatterns = [
     path('academics/assessments/', academic_views.assessments_api, name='assessments_api'),
     path('academics/roster/<int:assessment_id>/', academic_views.roster_api, name='roster_api'),
     path('academics/grades/bulk-save/', academic_views.bulk_save_grades_api, name='bulk_save_grades'),
+    path("academics/report-cards/<int:student_id>/<int:term_id>/pdf/", academic_views.released_pdf),
     path('academics/topics/', academic_views.topics_api, name='topics-api'),
     path('academics/lesson-notes/', academic_views.lesson_notes_api, name='lesson-notes-api'),
     path('academics/lesson-notes/<int:note_id>/approve/', academic_views.approve_lesson_note_api, name='lesson-note-approve-api'),
