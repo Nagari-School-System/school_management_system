@@ -78,7 +78,7 @@ def _student_summary(student):
         ),
         "calendar": [
             {"weekday": entry.weekday, "subject": entry.subject.name, "start": entry.start_time.isoformat(), "end": entry.end_time.isoformat()}
-            for entry in TimetableEntry.objects.filter(school_class=student.school_class).select_related("subject").order_by("weekday", "start_time")[:30]
+            for entry in TimetableEntry.objects.filter(school_class=student.school_class, published=True).select_related("subject").order_by("weekday", "start_time")[:30]
         ],
     }
 

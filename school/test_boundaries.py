@@ -68,6 +68,8 @@ class BoundaryTests(TestCase):
         )
         self.authenticate(user)
         self.check_scope(True)
+        review = "/api/attendance/review/"
+        self.assertEqual(len(self.client.get(review).json()["results"]), 1)
         self.assertEqual(self.client.get(f"/api/students/{self.own.pk}/portal/").status_code, 403)
         old_day = self.today - timedelta(days=20)
         AttendanceRecord.objects.create(student=self.own, date=old_day)
@@ -77,6 +79,7 @@ class BoundaryTests(TestCase):
         self.assertEqual(result.status_code, 403)
         assignment.delete()
         self.check_scope(False)
+        self.assertEqual(self.client.get(review).json()["results"], [])
         result = self.client.post("/api/attendance/scan/", {"barcode_token": self.own.user.digital_token},
                                   content_type="application/json")
         self.assertEqual(result.status_code, 403)

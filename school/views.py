@@ -234,6 +234,8 @@ def attendance_review_api(request):
 @jwt_login_required
 def timetable_api(request, term_id):
     entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user")
+    if request.user.has_role("PARENT", "STUDENT"):
+        entries = entries.filter(published=True)
     school_class = request.GET.get("class")
     if not request.user.has_role(*SCHOOL_LEADS):
         class_ids = []

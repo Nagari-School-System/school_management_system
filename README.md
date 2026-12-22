@@ -98,3 +98,7 @@ For the complete page-by-page frontend redesign brief, see [Frontend redesign RE
 ## License
 
 All rights reserved. See the [license notice](LICENSE) for terms and exceptions.
+
+## Release rehearsal
+
+Read the [acceptance record and recovery runbook](docs/HANDOVER.md) before enabling new workflows. Run `python rehearse_restore.py` after installing test requirements for the disposable synthetic restore check.
