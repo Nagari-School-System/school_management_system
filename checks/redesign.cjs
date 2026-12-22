@@ -111,5 +111,17 @@ const {page,button,see,check}=await visit('STUDENT','/scheduling',p=>p==='/timet
 await page.getByRole('combobox',{name:/Day/}).selectOption('1');await see('09:00 – 10:00 English');await button('Show week').click();await page.locator('.timetable-cell').waitFor();await check();await page.close()
 console.log('Passed #39');
 }
+if(!process.argv[2]||process.argv[2]==='40'){
+let writes=0;
+const {page,button,see,check}=await visit('ACCOUNTANT','/finance',(p,r)=>{
+ if(r.method()==='POST'){writes++;return {receipt:'NG-123'}}
+ if(p==='/finance/invoices/')return {results:[{id:1,number:'F123',status:'PARTIAL',total:'150.25',paid:'50',balance:'100.25',arrears:'0',term:'First',receipts:[{number:'RC1',amount:'50',reversed:false}],instalments:[],adjustments:[]}]}
+},320);
+await page.locator('summary').click();await page.fill('[name=amount]','20.10');await page.fill('[name=reference]','Ref');
+await button('Review record payment').click();await page.getByText(/80.15/).waitFor();assert.equal(writes,0);
+await button('Confirm record payment').dblclick();await see('NG-123');assert.equal(writes,1);
+await page.getByLabel('Action').selectOption('reverse');assert(await page.locator('[name=reason]').evaluate(e=>e.required));await check();await page.close()
+console.log('Passed #40');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

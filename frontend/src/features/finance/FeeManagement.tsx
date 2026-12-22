@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuthStore } from "../../store/auth";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowUpRight, CheckCircle2, CreditCard, Loader2, ReceiptText } from "lucide-react";
+import "./ledger.css";
 import { api } from "../../services/api";
 
 interface Invoice { id: number; number: string; term: string; status: "OPEN" | "PARTIAL" | "PAID" | "VOID"; total: string; paid: string; balance: string; due_date: string | null;
@@ -20,10 +20,19 @@ const formatCurrency = (value: string | number) => `₦${Number(value).toLocaleS
 function Ledger({ invoice, refresh }: { invoice: Invoice; refresh: () => void }) {
   const role = useAuthStore(state => state.user?.role);
   const [kind, choose] = useState("payment");
+  const [amount,amountChanged]=useState("");
+  const [receipt,selectReceipt]=useState("");
+  const [confirm,review]=useState(false);
+  const actions:Record<string,string>={payment:"Record payment",reverse:"Reverse receipt",plan:"Set instalments",sibling:"Apply sibling discount",scholarship:"Approve scholarship"};
+  const source=invoice.receipts.find(item=>item.number===receipt && !item.reversed);
+  const delta=Math.round(Number(kind==="reverse"?source?.amount:amount)*100);
+  const remaining=(Math.round(Number(invoice.balance)*100)+(kind==="reverse"?delta:-delta))/100;
   const [busy, setBusy] = useState(false);
   const [message, report] = useState("");
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if(busy)return;
+    if(!confirm){review(true);return}
     const form = e.currentTarget;
     const values = new FormData(form);
     const body = Object.fromEntries(values);
@@ -35,30 +44,45 @@ function Ledger({ invoice, refresh }: { invoice: Invoice; refresh: () => void })
     try {
       const result = await api.post("/finance/invoices/" + invoice.id + "/", { ...body, kind, instalments });
       report(result.data.receipt || "Ledger updated.");
-      form.reset();
+      form.reset();choose("payment");amountChanged("");selectReceipt("");
       refresh();
     } catch (error) {
       report((error as { response?: { data?: { error?: string } } }).response?.data?.error || "Check the ledger before retrying.");
-    } finally { setBusy(false); }
+    } finally { review(false);setBusy(false); }
   };
-  return <details><summary>Schedule and receipts · overdue {formatCurrency(invoice.arrears)}</summary>
+  return <details><summary>Schedule and receipts, overdue {formatCurrency(invoice.arrears)}</summary>
     {invoice.instalments.map(i => <p key={i.due}>{i.due} · {formatCurrency(i.amount)}</p>)}
     {invoice.adjustments.map((a, i) => <p key={i}>{a.kind} · {formatCurrency(a.amount)}</p>)}
-    {invoice.receipts.map(r => <p key={r.number}>{r.number} · {formatCurrency(r.amount)} {r.reversed && "(reversed)"}</p>)}
+    {invoice.receipts.map(r=><div key={r.number}>
+      <p>{r.number}, {formatCurrency(r.amount)} {r.reversed && "(reversed)"}</p>
+      <button onClick={e=>{
+        const parent=e.currentTarget.parentElement!;
+        parent.classList.add("printing");
+        try{window.print()}finally{parent.classList.remove("printing")}
+      }}>Print receipt {r.number}</button>
+      <span className="print-reference">Invoice {invoice.number} — {invoice.term}</span>
+    </div>)}
     {role && ["PRINCIPAL","SUPER_ADMIN","ACCOUNTANT"].includes(role) && invoice.status !== "VOID" &&
-    <form onSubmit={submit}>
-      <label>Action<select className="text-input" value={kind} onChange={e => choose(e.target.value)}>
+    <form onSubmit={submit} onChange={()=>{review(false);report("")}}>
+      <fieldset disabled={busy}>
+      <label>Action<select className="text-input" value={kind} onChange={e => {choose(e.target.value);amountChanged("");selectReceipt("")}}>
         <option value="payment">Record payment</option><option value="plan">Set instalments</option>
         <option value="sibling">Sibling discount</option><option value="reverse">Reverse receipt</option>
         {role !== "ACCOUNTANT" && <option value="scholarship">Approve scholarship</option>}
       </select></label>
       {kind === "plan" ? <label>One date and amount per line<textarea required name="schedule" placeholder="2027-01-31 5000.00" /></label> :
-        kind === "reverse" ? <label>Receipt number<input required name="receipt" /></label> :
-        <label>Amount<input required type="number" name="amount" min="0.01" step="0.01" /></label>}
+        kind === "reverse" ? <label>Receipt number<select name="receipt" required value={receipt} onChange={e=>selectReceipt(e.target.value)}>
+          <option value="">Choose receipt</option>{invoice.receipts.filter(r=>!r.reversed).map(r=>
+          <option key={r.number} value={r.number}>{r.number} {formatCurrency(r.amount)}</option>)}</select></label> :
+        <label>Amount<input required type="number" name="amount" value={amount} onChange={e=>amountChanged(e.target.value)} min="0.01" step="0.01" /></label>}
       {kind === "payment" ? <><label>Reference<input required name="reference" /></label>
         <select aria-label="Method" name="method"><option>CASH</option><option>BANK</option><option>CARD</option></select></> :
         kind !== "plan" && <label>Reason<input required name="reason" /></label>}
-      <button className="button" disabled={busy}>Save entry</button><p role="status">{message}</p>
+      {confirm&&<p role="status">{kind==="plan"?"Review dates and amounts. Balance stays "+formatCurrency(invoice.balance):
+        formatCurrency(delta/100)+" → estimated balance "+formatCurrency(remaining)}</p>}
+      <button type="submit" className="ng-action">{busy?"Saving…":(confirm?"Confirm ":"Review ")+actions[kind].toLowerCase()}</button>
+      {confirm&&<button type="button" onClick={()=>review(false)}>Cancel</button>}
+      </fieldset><p role="status">{message}</p>
     </form>}
   </details>;
 }
@@ -66,26 +90,23 @@ function Ledger({ invoice, refresh }: { invoice: Invoice; refresh: () => void })
 export function FeeManagement() {
   const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: ["finance", "invoices"], queryFn: fetchInvoices });
   const balanceTotal = data.reduce((total, invoice) => total + Math.max(0, Number(invoice.balance) || 0), 0);
-  const issuedTotal = data.reduce((total, invoice) => total + (invoice.status === "VOID" ? 0 : Number(invoice.total) || 0), 0);
-  const paidTotal = data.reduce((total, invoice) => total + (invoice.status === "VOID" ? 0 : Number(invoice.paid) || 0), 0);
-  const settledPercent = issuedTotal > 0 ? Math.min(100, Math.round((paidTotal / issuedTotal) * 100)) : 0;
-
-  return <section className="feature-page">
-    <div className="page-intro page-intro-row"><div><span className="eyebrow">Accounts / Overview</span><h2>Fees &amp; invoices</h2><p>A clear view of what has been issued, paid, and remains due.</p></div><button type="button" className="button button-secondary" onClick={() => refetch()} disabled={isLoading}><ReceiptText size={16} /> Refresh</button></div>
-    <div className="finance-overview">
-      <div className="finance-summary surface-card"><div><span className="eyebrow">Outstanding balance</span><strong>{formatCurrency(balanceTotal)}</strong><p>{data.filter((invoice) => Number(invoice.balance) > 0 && invoice.status !== "VOID").length} invoice(s) with a balance</p></div><span className="finance-summary-icon"><CreditCard size={23} /></span></div>
-      <div className="finance-progress surface-card"><div className="finance-progress-heading"><span className="eyebrow">Payment picture</span><ArrowUpRight size={18} /></div><strong>{data.length ? `${settledPercent}%` : "—"} <small>{data.length ? "recorded as paid" : "No invoices yet"}</small></strong>{data.length > 0 && <div className="finance-progress-track" role="progressbar" aria-label="Portion of invoice totals paid" aria-valuemin={0} aria-valuemax={100} aria-valuenow={settledPercent}><span style={{ width: `${settledPercent}%` }} /></div>}<p>{data.length ? `${formatCurrency(paidTotal)} paid of ${formatCurrency(issuedTotal)} issued` : "Progress will appear when an invoice is issued."}</p></div>
-    </div>
-    <div className="invoice-section-heading"><div><span className="eyebrow">Your records</span><h3>Invoices</h3></div><span>{data.length} total</span></div>
-    {isLoading && <div className="surface-card loading-state"><Loader2 size={18} className="spin" /> Loading invoices…</div>}
-    {isError && !isLoading && <div className="notice-card notice-error" role="alert"><AlertCircle size={17} /> Invoices couldn’t be loaded. Check your connection and try again.</div>}
-    {!isLoading && !isError && data.length === 0 && <div className="empty-panel"><ReceiptText size={26} /><h3>No invoices yet</h3><p>When an invoice is issued, it will appear here.</p></div>}
-    {!isLoading && data.length > 0 && <div className="invoice-list">{data.map((invoice) => <article className="surface-card invoice-card" key={invoice.id}>
-      <div className="invoice-main"><span className="invoice-icon"><ReceiptText size={19} /></span><div><div className="invoice-heading"><h3>{invoice.number}</h3><span className={`status-badge status-${invoice.status.toLowerCase()}`}>{statusLabels[invoice.status]}</span></div><p>{invoice.term} <span>·</span> Due {invoice.due_date ?? "No due date"}</p><div className="invoice-values"><div><small>Invoice total</small><strong>{formatCurrency(invoice.total)}</strong></div><div><small>Paid</small><strong>{formatCurrency(invoice.paid)}</strong></div><div><small>Remaining</small><strong>{formatCurrency(invoice.balance)}</strong></div></div></div></div>
-      <Ledger invoice={invoice} refresh={refetch} />
-      {invoice.status === "PAID" && <span className="paid-confirmation"><CheckCircle2 size={16} /> Settled</span>}
-    </article>)}</div>}
-  </section>;
+  const [filter,setFilter]=useState("");
+  const rows=data.filter(row=>[row.number,row.term,statusLabels[row.status]].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
+  return <section className="ng-desk ng-fees">
+    <div className="ng-row"><h2>Invoice ledger</h2>
+      <button onClick={()=>void refetch()} disabled={isLoading}>Refresh</button></div>
+    {isLoading?<p>Loading invoices…</p>:isError?<p role="alert">Invoices unavailable. Refresh to retry.</p>:!data.length?<p>No invoices have been issued.</p>:<>
+      <h3>Outstanding across all invoices {formatCurrency(balanceTotal)}</h3>
+      <label>Find invoice<input className="text-input" type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Number, term or status"/></label>
+      {!rows.length&&<p>No matching invoices.</p>}
+      {rows.map(invoice=><article key={invoice.id} className="ng-invoice">
+        <div className="ng-row"><h3>{invoice.number}</h3><strong>{statusLabels[invoice.status]}</strong></div>
+        <p>{invoice.term}, {invoice.due_date?"due "+invoice.due_date:"no due date"}</p>
+        <dl>{[["Total",invoice.total],["Paid",invoice.paid],["Balance",invoice.balance]].map(([label,value])=>
+          <div key={label}><dt>{label}</dt><dd>{formatCurrency(value)}</dd></div>)}</dl>
+        <Ledger invoice={invoice} refresh={refetch}/>
+      </article>)}
+    </>}
+  </section>
 }
-
 export default FeeManagement;

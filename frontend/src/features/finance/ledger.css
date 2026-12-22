@@ -1,0 +1,11 @@
+.ng-invoice {background:white; padding:1rem; font-variant-numeric:tabular-nums; border:1px solid var(--ng-rule);border-radius:var(--ng-panel)}
+.ng-invoice dl div {display:flex; justify-content:space-between; gap:1rem; margin-block:.5rem}
+.ng-invoice dd {margin:0;text-align:right;font-weight:650}
+.ng-invoice fieldset {display:grid;gap:1rem;border:none;padding:0;min-width:0}
+.ng-invoice :is(input,select,textarea) {padding:.5rem;border:1px solid var(--ng-edge);background:white}
+.print-reference {display:none}
+@media print {
+  body:has(.printing) * {visibility:hidden}
+  body .ng-invoice .printing {position:absolute; inset:0; background:white}
+  body .printing :is(p,.print-reference) {display:block;visibility:visible}
+}
