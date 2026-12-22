@@ -37,3 +37,11 @@ Audit entries use the existing details JSON field. Changes to role, active, staf
 ## Google sign-in later
 
 Google sign-in should exchange a Google identity token with the Django API, verify the token's issuer, audience and signature server-side, then resolve it to an existing, administrator-approved account. A Google email alone must never create a staff role or grant school access. Keep role and profile assignment in Django admin, and issue the same portal session shape used by password sign-in. Plan account linking, disabled users, and recovery before enabling the provider.
+
+## Card lifecycle
+
+Run migrations before opening Users → Manage cards in Django admin. Each existing nonempty barcode is backfilled unchanged. New accounts receive a code automatically. Link a staff or student profile before printing. Use Print or Reprint, then print the PNG at a size the school reader can resolve. Print counts represent generated images. Verify one sample with the actual reader before bulk issuance.
+
+Replace invalidates the old card and issues a new one. Revoke leaves no valid code until Issue. A stale form fails and must be refreshed. Operations require an authorized school administrator and are audited without token values. Keep images private. Only Code 128 is generated. Scanner clients must report the symbology when available. Raw keyboard readers send only text and cannot distinguish the same text copied into a QR code. Keep QR disabled on readers under D01.
+
+For rollback preserve the history table. Do not reverse the migration after issuing replacements. Earlier code can regenerate a token for a revoked user, so suspend scanning until credentials are reconciled.

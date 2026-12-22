@@ -147,7 +147,9 @@ class AttendanceConfig(models.Model):
 
     @classmethod
     def current(cls):
-        config, _ = cls.objects.get_or_create(pk=1)
+        config, created = cls.objects.get_or_create(pk=1)
+        if created:
+            config.refresh_from_db()  # Normalize string TimeField defaults before the first scan.
         return config
 
 

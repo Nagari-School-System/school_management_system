@@ -9,7 +9,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.conf import settings
 
-from accounts.models import generate_barcode_token
+from accounts.models import SchoolCard
 from .models import (
     AttendanceConfig,
     AttendanceRecord,
@@ -33,10 +33,7 @@ from .models import (
 
 def barcode_value_for_user(user):
     """Return the stable value a barcode scanner should encode for a user."""
-    if not user.digital_token:
-        user.digital_token = generate_barcode_token()
-        user.save(update_fields=["digital_token"])
-    return user.digital_token
+    return SchoolCard.objects.filter(holder=user, retired_at=None).values_list("token", flat=True).first()
 
 
 @transaction.atomic
@@ -68,8 +65,8 @@ def process_barcode_scan(token, device_id="", scanned_at=None):
     from accounts.models import User
 
     scanned_at = scanned_at or timezone.localtime()
-    user = User.objects.select_related("student_profile", "staff_profile").filter(
-        digital_token=token, is_active=True
+    user = User.objects.select_for_update().filter(
+        digital_token=token, is_active=True, cards__token=token, cards__retired_at=None
     ).first()
     if not user:
         raise ValidationError("Unknown or inactive barcode token.")

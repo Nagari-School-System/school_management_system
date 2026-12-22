@@ -94,6 +94,8 @@ def barcode_scan_api(request):
         request.user = user
     try:
         payload = json.loads(request.body or "{}")
+        if payload.get("format", "barcode") not in ("barcode", "code128"):
+            return JsonResponse({"error": "Only barcodes are enabled."}, status=400)
         token = payload["barcode_token"]
         if not isinstance(token, str) or not token.strip():
             return JsonResponse({"error": "barcode_token must be a non-empty string."}, status=400)
