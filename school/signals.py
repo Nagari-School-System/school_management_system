@@ -11,7 +11,7 @@ from django.dispatch import receiver
 
 from .audit import actor
 from .models import (
-    ParentStudent,
+    ParentStudent, StaffAttendance,
     Announcement, Assessment, AttendanceRecord, DisciplinaryIncident, Enrollment, Grade,
     Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Notification, Payment, ReportCard,
     SchoolClass, StockTransaction, Subject, SubjectAssignment, TeacherUnavailablePeriod,
@@ -19,7 +19,7 @@ from .models import (
 )
 
 AUDITED_MODELS = (
-    get_user_model(), ParentStudent, SubjectAssignment,
+    get_user_model(), ParentStudent, SubjectAssignment, StaffAttendance,
     Announcement, Assessment, AttendanceRecord, DisciplinaryIncident, Enrollment, Grade,
     Invoice, LeaveRequest, LibraryLoan, MedicalRecord, Payment, ReportCard,
     StockTransaction, TimetableEntry,

@@ -3,9 +3,12 @@ from . import finance_views
 from . import academic_views
 
 from . import views
+from gate.views import release, staff_exit
 
 urlpatterns = [
     path("health/", views.api_health, name="api-health"),
+    path("attendance/staff-exit/", staff_exit),
+    path("attendance/release/", release, name="release"),
     path("attendance/", views.attendance_api, name="attendance-api"),
     path("attendance/scan/", views.barcode_scan_api, name="barcode-scan-api"),
     path("timetable/entries/", views.manual_timetable_entry_api, name="timetable-entry-create"),

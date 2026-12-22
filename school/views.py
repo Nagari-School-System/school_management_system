@@ -35,7 +35,8 @@ from .models import (
     TimetablePeriod,
 )
 from .scheduling import allocate_exam_seating, generate_timetable, suggest_available_periods
-from .services import process_barcode_scan, record_attendance
+from gate.views import arrival
+from .services import record_attendance
 
 STAFF_ROLES = ("SUPER_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "HR")
 SCHOOL_LEADS = ("SUPER_ADMIN", "PRINCIPAL")
@@ -102,7 +103,7 @@ def barcode_scan_api(request):
         if not device_authenticated and user.has_role("TEACHER"):
             if not visible_students(user).filter(user__digital_token=token.strip()).exists():
                 return JsonResponse({"error": "Outside your assigned classes."}, status=403)
-        result = process_barcode_scan(token.strip(), str(payload.get("device_id", ""))[:100])
+        result = arrival(token.strip(), payload)
         return JsonResponse(result, status=201 if result["created"] else 200)
     except (KeyError, ValueError, ValidationError, TypeError) as error:
         return JsonResponse({"error": str(error)}, status=400)

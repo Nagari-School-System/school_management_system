@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
     'accounts.apps.AccountsConfig',
     'school',
+    'gate',
     'accounts.apps.SchoolAdminConfig',
     'django_otp',
     'django_otp.plugins.otp_totp',
@@ -239,3 +240,7 @@ LOGGING = {
         "school.request": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+
+# Enable only after school approval of collection and retention rules.
+GATE_RELEASE_ENABLED = os.getenv("GATE_RELEASE_ENABLED") == "1"
