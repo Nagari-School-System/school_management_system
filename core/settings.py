@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'django_otp',
     'django_otp.plugins.otp_totp',
     'examplan',
+    'coach',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -246,3 +247,4 @@ LOGGING = {
 
 # Enable only after school approval of collection and retention rules.
 GATE_RELEASE_ENABLED = os.getenv("GATE_RELEASE_ENABLED") == "1"
+COACH_PILOT = os.getenv("COACH_PILOT") == "1"

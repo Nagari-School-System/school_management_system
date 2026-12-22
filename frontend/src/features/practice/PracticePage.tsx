@@ -8,6 +8,20 @@ interface Attempt { id: number; status: "IN_PROGRESS" | "SUBMITTED" | "TIMED_OUT
 interface Reading { id: number; title: string; subject: string; topic: string | null; reading_level: string; body: string }
 interface WeeklyPlan { week_start: string; focus_topics: { subject: string; topic: string | null; percentage: number }[]; exam_dates: { subject: string; exam: string; date: string }[]; suggestions: string[] }
 
+function Coach({ attempt, question }: { attempt: number; question: number }) {
+  const [text, show] = useState("");
+  const [hint, seen] = useState(false);
+  async function ask(stage: string) {
+    try {
+      const response = await api.post("/coach/" + attempt + "/" + question + "/" + stage + "/");
+      show(response.data.text);
+      seen(true);
+    } catch { show("Coach unavailable. Continue practice or ask your teacher."); }
+  }
+  return <aside><button className="button" onClick={() => ask(hint ? "explain" : "hint")}>
+    {hint ? "Explain the reasoning" : "Ask for a hint"}</button><p role="status">{text}</p></aside>;
+}
+
 export function PracticePage() {
   const [sets, setSets] = useState<PracticeSet[]>([]);
   const [readings, setReadings] = useState<Reading[]>([]);
@@ -29,6 +43,8 @@ export function PracticePage() {
   if (attempt) return <section className="feature-page">
     <div className="page-intro"><span className="eyebrow">{attempt.set.kind === "MOCK" ? "Timed mock" : "Practice attempt"}</span><h2>{attempt.set.title}</h2><p>{attempt.status === "IN_PROGRESS" ? "Save each answer as you go. You can resume after a connection drop." : `Score: ${attempt.score ?? 0} / ${attempt.max_score}`}</p></div>
     {error && <div className="notice-card notice-error" role="alert">{error}</div>}
+    {import.meta.env.VITE_COACH_PILOT === "1" && attempt.set.kind === "PRACTICE" && attempt.status === "IN_PROGRESS" && question && Boolean(question.answer) &&
+      <Coach key={question.id} attempt={attempt.id} question={question.id} />}
     <div className="surface-card practice-banner"><div><span className="section-kicker">{attempt.status === "IN_PROGRESS" ? "Attempt in progress" : "Review"}</span><h3>{attempt.questions.length} questions</h3><p>{attempt.status === "IN_PROGRESS" ? "Answers and hints remain private until you submit." : "Correct answers and explanations are now available."}</p></div><LockKeyhole size={28} /></div>
     {question && <article className="surface-card practice-question"><div className="practice-meta"><span>Question {current + 1} of {attempt.questions.length}</span><span>{question.points} point{question.points === 1 ? "" : "s"}</span></div><h3>{question.prompt}</h3>{question.options?.length ? <div className="practice-options">{question.options.map((option) => <label key={option}><input type="radio" name={`question-${question.id}`} value={option} checked={answer === option} disabled={attempt.status !== "IN_PROGRESS"} onChange={(event) => setAnswer(event.target.value)} /> {option}</label>)}</div> : <textarea className="text-input practice-answer" value={answer} disabled={attempt.status !== "IN_PROGRESS"} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" rows={4} />}{attempt.status !== "IN_PROGRESS" && <div className={question.is_correct ? "notice-card notice-success" : "notice-card notice-error"}><CheckCircle2 size={16} /> {question.is_correct ? "Correct" : "Not correct"}. {question.explanation}</div>}<div className="practice-actions">{attempt.status === "IN_PROGRESS" ? <><button className="button button-secondary" type="button" onClick={() => void save()} disabled={busy || !answer.trim()}>Save answer</button><button className="button button-primary" type="button" onClick={() => void submit()} disabled={busy}><Send size={16} /> Submit attempt</button></> : <button className="button button-secondary" type="button" onClick={() => { setAttempt(null); void load(); }}>Back to learning sets</button>}<div><button className="text-button" type="button" disabled={current === 0} onClick={() => setCurrent((value) => value - 1)}>Previous</button><button className="text-button" type="button" disabled={current === attempt.questions.length - 1} onClick={() => setCurrent((value) => value + 1)}>Next</button></div></div></article>}
   </section>;
