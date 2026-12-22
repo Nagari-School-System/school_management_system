@@ -177,6 +177,18 @@ def operations_api(request):
             for loan in loans
         ],
     }
+    if request.GET.get("workspace") == "1":
+        response["staff"] = [{"id": item.id, "name": str(item)}
+                             for item in StaffProfile.objects.filter(user__is_active=True).select_related("user")]
+        response["leaveTypes"] = list(LeaveType.objects.values("id", "name"))
+        response["routes"] = list(TransportRoute.objects.values("id", "name"))
+        response["transport"] = [
+            {"id": student.id, "name": student.admission_number,
+             "route": getattr(getattr(student, "transport", None), "route_id", None),
+             "stop": getattr(getattr(student, "transport", None), "pickup_stop", ""),
+             "active": getattr(getattr(student, "transport", None), "active", False)}
+            for student in StudentProfile.objects.filter(user__is_active=True).select_related("transport")
+        ]
     if request.user.has_role("SUPER_ADMIN", "PRINCIPAL", "HR"):
         response["sensitive_counts"] = {
             "disciplinary": DisciplinaryIncident.objects.count(),

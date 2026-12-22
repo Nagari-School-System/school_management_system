@@ -1,14 +1,79 @@
-import { useEffect, useState } from "react";
-import { ClipboardList, Library, Package, RefreshCw, ShieldAlert } from "lucide-react";
-import { api } from "../../services/api";
+import {useState,type FormEvent} from "react";
+import {useQuery} from "@tanstack/react-query";
+import {Button,Empty,Notice} from "../../design/Controls";
+import {api} from "../../services/api";
 
-interface OperationsData { leave: { id: number; staff: string; type: string; start: string; end: string; status: string }[]; inventory: { id: number; name: string; sku: string; quantity: number; reorder_level: number; unit: string }[]; library: { id: number; title: string; borrower: string; due_date: string; status: string }[]; sensitive_counts?: { disciplinary: number; medical: number } }
-
-export function OperationsPage() {
-  const [data, setData] = useState<OperationsData | null>(null); const [error, setError] = useState("");
-  const load = async () => { setError(""); try { const response = await api.get<OperationsData>("/operations/"); setData(response.data); } catch { setError("Operational records could not be loaded."); } };
-  const stockIn = async (itemId: number) => { try { await api.post("/operations/inventory/transaction/", { item_id: itemId, quantity: 1, transaction_type: "IN", note: "Portal stock adjustment" }); await load(); } catch { setError("Inventory adjustment was rejected."); } };
-  const returnLoan = async (loanId: number) => { try { await api.post(`/operations/library/${loanId}/return/`); await load(); } catch { setError("The library return was rejected."); } };
-  useEffect(() => { void load(); }, []);
-  return <section className="feature-page"><div className="page-intro"><span className="eyebrow">People &amp; operations</span><h2>Operations</h2><p>Review staff leave, library circulation, inventory levels, and protected record counts.</p></div>{error && <div className="notice-card notice-error" role="alert">{error} <button className="text-button" onClick={() => void load()}><RefreshCw size={14} /> Retry</button></div>}{!data ? <div className="surface-card empty-state">Loading operational records…</div> : <div className="operations-grid"><section className="surface-card operations-card"><ClipboardList size={20} /><span className="section-kicker">Leave requests</span><h3>{data.leave.length} recent requests</h3>{data.leave.slice(0, 6).map((item) => <div className="compact-row" key={item.id}><span>{item.staff} · {item.type}<small>{item.start} to {item.end}</small></span><strong>{item.status}</strong></div>)}{!data.leave.length && <p className="quiet-state">No leave requests are recorded.</p>}</section><section className="surface-card operations-card"><Package size={20} /><span className="section-kicker">Inventory</span><h3>{data.inventory.length} tracked items</h3>{data.inventory.slice(0, 8).map((item) => <div className="compact-row" key={item.id}><span>{item.name}<small>{item.sku}</small></span><strong className={item.quantity <= item.reorder_level ? "danger-text" : ""}>{item.quantity} {item.unit}</strong></div>)}{!data.inventory.length && <p className="quiet-state">No inventory items are recorded.</p>}</section><section className="surface-card operations-card"><Library size={20} /><span className="section-kicker">Library circulation</span><h3>{data.library.length} recent loans</h3>{data.library.slice(0, 6).map((item) => <div className="compact-row" key={item.id}><span>{item.title}<small>{item.borrower} · due {item.due_date}</small></span><strong>{item.status}</strong></div>)}{!data.library.length && <p className="quiet-state">No library loans are recorded.</p>}</section>{data.sensitive_counts && <section className="surface-card operations-card protected-card"><ShieldAlert size={20} /><span className="section-kicker">Protected records</span><h3>Restricted summaries</h3><div className="compact-row"><span>Disciplinary incidents</span><strong>{data.sensitive_counts.disciplinary}</strong></div><div className="compact-row"><span>Medical records</span><strong>{data.sensitive_counts.medical}</strong></div><p className="quiet-state">Details remain restricted to authorized roles.</p></section>}</div>}</section>;
+type Option={id:number;name:string};
+type Workspace={
+ leave:{id:number;staff:string;type:string;status:string;start:string;end:string}[];
+ staff:Option[];leaveTypes:Option[];routes:Option[];
+ transport:(Option&{route:number|null;stop:string;active:boolean})[];
+ inventory:(Option&{sku:string;quantity:number;unit:string;reorder_level:number})[];
+ library:{id:number;title:string;borrower:string;due_date:string;status:string}[];
+ sensitive_counts?:{medical:number;disciplinary:number};
+};
+const tabs={leave:"Staff leave",library:"Library",inventory:"Stock",transport:"Transport"};
+const options=(rows:Option[])=>rows.map(row=><option key={row.id} value={row.id}>{row.name}</option>);
+export function OperationsPage(){
+ const [tab,choose]=useState<keyof typeof tabs>("leave");
+ const [term,search]=useState("");
+ const [message,report]=useState("");
+ const [busy,wait]=useState(false);
+ const {data,isLoading,isError,refetch}=useQuery({queryKey:["operations","workspace"],retry:false,
+   queryFn:async()=>(await api.get<Workspace>("/operations/?workspace=1")).data});
+ const matches=(...values:string[])=>values.join(" ").toLowerCase().includes(term.toLowerCase().trim());
+ async function record(event:FormEvent<HTMLFormElement>,path:string,extra:object={}){
+   event.preventDefault();
+   if(busy)return;
+   const form=event.currentTarget;
+   const values=Object.fromEntries(new FormData(form));
+   if(!confirm("Save this change to "+tabs[tab]+"?"))return;
+   wait(true);report("");
+   try{
+     await api.post("/operations/"+path+"/",{...values,...extra});
+     form.reset();report("Change saved.");await refetch();
+   }catch(error){
+     report((error as {response?:{data?:{error?:string}}}).response?.data?.error||"Change unconfirmed. Refresh records before retrying.");
+   }finally{wait(false)}
+ }
+ if(isLoading)return <Notice>Loading operations…</Notice>;
+ if(isError||!data)return <Notice error>Records unavailable. Check permissions or <button onClick={()=>void refetch()}>Retry</button></Notice>;
+ const rows=tab==="leave"?data.leave.filter(r=>matches(r.staff,r.status,r.type)).map(r=>
+   <details key={r.id}><summary>{r.staff} — {r.type}, {r.status}</summary>{r.start} to {r.end}</details>):
+ tab==="library"?data.library.filter(r=>matches(r.title,r.borrower)).map(r=>
+   <details key={r.id}><summary>{r.title} — {r.borrower}</summary>
+   <p>Due {r.due_date}, {r.status}</p>
+   {r.status!=="RETURNED"&&<form onSubmit={e=>record(e,"library/"+r.id+"/return")}><Button type="submit" busy={busy}>Record return</Button></form>}</details>):
+ tab==="inventory"?data.inventory.filter(r=>matches(r.name,r.sku)).map(r=>
+   <details key={r.id}><summary>{r.name} ({r.sku}) — {r.quantity} {r.unit} {r.quantity<=r.reorder_level?"Reorder":""}</summary>
+   <form onSubmit={e=>record(e,"inventory/transaction",{item_id:r.id})}>
+    <label>Movement<select name="transaction_type"><option value="IN">Receive</option><option value="OUT">Issue</option></select></label>
+    <label>Quantity<input type="number" name="quantity" min="1" required/></label>
+    <label>Note<input name="note"/></label><Button type="submit" busy={busy}>Update stock</Button>
+   </form></details>):
+ data.transport.filter(r=>matches(r.name,r.stop,data.routes.find(i=>i.id===r.route)?.name||"")).map(r=>
+   <details key={r.id}><summary>{r.name} — {r.active?data.routes.find(i=>i.id===r.route)?.name:"No active route"}</summary>
+   <form key={String(r.route)+r.stop+r.active} onSubmit={e=>record(e,"transport/"+r.id,{active:new FormData(e.currentTarget).has("active")})}>
+    <label>Route<select name="route_id" defaultValue={r.route??""} required><option value="">Select route</option>{options(data.routes)}</select></label>
+    <label>Pickup stop<input name="pickup_stop" maxLength={120} defaultValue={r.stop}/></label>
+    <label><input name="active" type="checkbox" defaultChecked={r.active}/>Active assignment</label>
+    <Button type="submit" busy={busy}>Save assignment</Button>
+   </form></details>);
+ return <section className="ng-desk ng-operations">
+   <div className="ng-row">{(Object.keys(tabs) as (keyof typeof tabs)[]).map(key=>
+     <button key={key} disabled={busy} aria-pressed={tab===key} onClick={()=>{choose(key);search("");report("")}}>{tabs[key]}</button>)}</div>
+   <div className="ng-row"><label>Search {tabs[tab]}<input type="search" value={term} onChange={e=>search(e.target.value)}/></label>
+   <button disabled={busy} onClick={()=>void refetch()}>Refresh records</button></div>
+   {message&&<Notice>{message}</Notice>}
+   {tab==="leave"&&<details><summary>New leave request</summary>
+    <form onSubmit={e=>record(e,"leave")}>
+     <label>Staff<select name="staff_id" required defaultValue=""><option value="">Select staff</option>{options(data.staff)}</select></label>
+     <label>Leave type<select name="leave_type_id" required defaultValue=""><option value="">Select type</option>{options(data.leaveTypes)}</select></label>
+     <label>Start<input type="date" name="start_date" required/></label>
+     <label>End<input type="date" name="end_date" required/></label>
+     <label>Reason<input name="reason" required/></label><Button type="submit" busy={busy}>Request leave</Button>
+    </form></details>}
+   <div key={tab}>{rows.length?rows:<Empty>No matching records.</Empty>}</div>
+   {data.sensitive_counts&&<details><summary>Restricted summaries</summary>Medical records {data.sensitive_counts.medical}, disciplinary incidents {data.sensitive_counts.disciplinary}</details>}
+ </section>
 }

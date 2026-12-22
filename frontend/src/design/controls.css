@@ -85,3 +85,8 @@
 .ng-gate .scan-form label {display:grid; grid-template-columns:minmax(0,1fr)}
 .ng-gate .handover {background:var(--ng-paper)}
 .ng-gate [role=status] {overflow-wrap:anywhere;line-height:1.5}
+
+.ng-operations form {display:grid;gap:1rem;max-width:34rem}
+.ng-operations :is(select,input) {padding:.5rem;background:white;border:1px solid var(--ng-edge);border-radius:var(--ng-corner)}
+.ng-operations .ng-row button[aria-pressed=true] {background:var(--ng-action);color:white}
+.ng-operations details {margin:.5rem 0}

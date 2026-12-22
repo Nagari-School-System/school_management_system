@@ -136,5 +136,15 @@ await page.getByLabel('Learner').selectOption('4');await button('Preview report'
 page.once('dialog',d=>d.accept());await button('Publish report').click();await page.getByText(/Published revision/).waitFor();assert(released);await page.getByLabel('Score for Ada').fill('11');await see('Enter 0 to 10');await check();await page.close()
 console.log('Passed #41');
 }
+if(!process.argv[2]||process.argv[2]==='42'){
+let writes=0;
+const {page,button,see,check}=await visit('HR','/operations',(p,r)=>{
+ if(p!='/operations/'&&!p.startsWith('/operations/'))return;
+ if(r.method()==='POST'){writes++;return {}}
+ return {leave:[],staff:[],leaveTypes:[],routes:[],library:[],transport:[],inventory:[{id:1,name:'Chalk',sku:'C',quantity:3,reorder_level:2,unit:'boxes'}]}
+},320);
+await button('Stock').click();await page.getByRole('searchbox').fill('chalk');await page.locator('summary').click();await page.fill('[name=quantity]','2');page.once('dialog',d=>d.accept());await button('Update stock').click();await see('Change saved.');assert.equal(writes,1);assert.equal(await page.getByRole('searchbox').inputValue(),'chalk');await check();await page.close()
+console.log('Passed #42');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
