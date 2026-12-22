@@ -84,5 +84,18 @@ await page.getByText('Notification preferences').click();await page.getByRole('c
 revoked=true;await button('Refresh records').click();await page.getByRole('alert').waitFor();assert.equal(await page.getByText('Bea, JSS').count(),0);await page.close()
 console.log('Passed #36');
 }
+if(!process.argv[2]||process.argv[2]==='37'){
+const list=[{id:1,name:'Test'}];let saves=0;
+const {page,button,see,check}=await visit('PRINCIPAL','/admissions',(p,r)=>{
+ if(p!='/admissions/')return;
+ if(r.method()==='GET')return {sessions:list,terms:list,classes:list,subjects:list,students:[{id:1,name:'Student One',active:true,history:[]}]};
+ if(r.postDataJSON().action==='preview')return {proof:'test',preview:Array.from({length:500},(_,i)=>'Row '+i)};
+ saves++;return {statusCode:409}
+});
+await page.getByText('Student One').click();await button('Archive student').click();await button('Cancel').click();assert.equal(saves,0);
+await page.fill('textarea','fixture');await button('Preview import').click();await see('500 accepted, 0 rejected');await button('Approve enrolments').click();
+await page.getByRole('status').first().waitFor();assert.equal(await page.inputValue('textarea'),'fixture');assert.equal(saves,1);await check();await page.close()
+console.log('Passed #37');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
