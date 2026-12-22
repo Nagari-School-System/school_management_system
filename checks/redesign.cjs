@@ -106,5 +106,10 @@ for(const v of ['unknown','valid']){await field.fill(v);await field.press('Enter
 await see('Already recorded');await page.context().setOffline(true);await page.waitForTimeout(200);assert(await page.getByText('Verify collector').isDisabled());await field.fill('next');assert.equal(await page.getByText('Test learner').count(),0);await check();await page.close()
 console.log('Passed #38');
 }
+if(!process.argv[2]||process.argv[2]==='39'){
+const {page,button,see,check}=await visit('STUDENT','/scheduling',p=>p==='/timetable/1/'?{results:[{id:1,weekday:1,start:'09:00',end:'10:00',subject:'English',teacher:'M',room:'Hall',class_id:1}],periods:[{id:1,label:'P1',start:'09:00',end:'10:00',type:'TEACHING'}]}:{results:[{id:1,name:'First'}]});
+await page.getByRole('combobox',{name:/Day/}).selectOption('1');await see('09:00 – 10:00 English');await button('Show week').click();await page.locator('.timetable-cell').waitFor();await check();await page.close()
+console.log('Passed #39');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

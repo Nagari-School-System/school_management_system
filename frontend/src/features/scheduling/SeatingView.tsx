@@ -72,7 +72,7 @@ export function SeatingView() {
   return <div className="scheduling-panel">
     <div className="scheduling-controls">
       <label>Exam paper<select value={paperId ?? ""} onChange={(e) => setPaperId(Number(e.target.value))}>{papers.map((p) => <option key={p.id} value={p.id}>{p.examination} · {p.subject} ({p.exam_date}) — {p.candidate_count} candidates</option>)}</select></label>
-      {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Seating…" : "Generate seating"}</button>}
+      {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={!paperId||generating}><Sparkles size={16} /> {generating ? "Seating…" : "Generate seating"}</button>}
     </div>
 
     {error && <div className="notice-card notice-error" role="alert">{error}</div>}
@@ -87,6 +87,8 @@ export function SeatingView() {
         const bySeat = new Map(hall.seats.map((s) => [`${s.row}-${s.column}`, s]));
         return <div className="seating-hall" key={hall.room}>
           <div className="panel-heading"><div><span className="eyebrow">Hall</span><h3>{hall.room}</h3></div><span className="muted">{hall.seats.length} seated</span></div>
+          <p>{papers.find(p=>p.id===paperId)?.exam_date} • {hall.room}</p>
+          <details><summary>Seat register</summary>{hall.seats.map((s,i)=><p key={i}>Seat {s.seat_number ?? "pending"}, row {s.row}, column {s.column} — {s.admission_number}</p>)}</details>
           <div className="seat-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
             {Array.from({ length: rows * columns }, (_, index) => {
               const row = Math.floor(index / columns) + 1;
