@@ -67,3 +67,16 @@
 @media (prefers-reduced-motion: reduce) {
   .ng-signin *, .app-shell * { transition: none !important; animation: none !important; }
 }
+
+.ng-desk {max-width:72rem; margin:auto; color:var(--ng-text); overflow-wrap:anywhere; display:grid; gap:var(--ng-room); grid-template-columns:minmax(0,1fr)}
+.ng-desk h2,.ng-desk h3 {font:600 var(--ng-title)/1.25 var(--ng-display);margin:0}
+.ng-desk h3 {font-size:1.25rem}
+.ng-desk :is(button,summary,input,select,label) {min-height:44px; font-size:1rem}
+.ng-desk summary {cursor:pointer;padding:.75rem 0;font-weight:600}
+.ng-desk details {background:var(--ng-paper);padding:.5rem 1rem;border-radius:var(--ng-corner)}
+.ng-desk label {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.ng-desk :is(button,input,select,textarea) {max-width:100%;min-width:0}
+.ng-desk button:not(.button,.ng-action,.child-tab) {border:1px solid var(--ng-edge);padding:.5rem 1rem;color:var(--ng-action);background:white;border-radius:var(--ng-corner)}
+.ng-desk button:not(:disabled):hover {text-decoration:underline}
+.ng-desk button:disabled {cursor:not-allowed;opacity:.7}
+.ng-child {position:sticky;top:0;z-index:2;background:var(--ng-wash);padding:1rem}

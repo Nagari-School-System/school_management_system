@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { StaffQueue } from "./StaffQueue";
 import { Empty, Notice, Register } from "../../design/Controls";
 import "./overview.css";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuthStore } from "../../store/auth";
 import { api } from "../../services/api";
 import type {
@@ -234,6 +234,7 @@ export function DashboardPage() {
     </section>
   );
 
+  if(user?.role==="PARENT")return <Navigate to="/parent-portal" replace/>;
   return (
     <section className="ng-overview">
       <header className="ng-greeting">

@@ -76,5 +76,13 @@ const {page,see,check}=await visit('STUDENT','/dashboard',(p,r)=>{
 await see('No term is available.');await page.getByText('Resume Reading').click();await see('Pick one');await page.getByRole('timer').waitFor();await page.getByRole('radio').first().press('Space');await page.getByText(/Your answer was not saved/).waitFor();await check();await page.close()
 console.log('Passed #35');
 }
+if(!process.argv[2]||process.argv[2]==='36'){
+let revoked=false;
+const {page,see,button}=await visit('PARENT','/dashboard',p=>p==='/family/portal/'?revoked?{statusCode:403}:{children:['Amy','Bea'].map((name,id)=>({id,name,class:'JSS',attendance:{present:1,late:0},grades:[],invoices:[],library:[],calendar:[]}))}:p==='/family/preferences/'?{fees:true}:undefined);
+await see('Amy, JSS');await page.getByRole('button',{name:/Bea/}).press('Enter');await see('Bea, JSS');
+await page.getByText('Notification preferences').click();await page.getByRole('checkbox').click();await see('Preferences saved.');
+revoked=true;await button('Refresh records').click();await page.getByRole('alert').waitFor();assert.equal(await page.getByText('Bea, JSS').count(),0);await page.close()
+console.log('Passed #36');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
