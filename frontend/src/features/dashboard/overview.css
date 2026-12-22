@@ -56,3 +56,6 @@
 .ng-work article { margin-bottom:1.25rem; }
 .ng-work article a { font-size:1.125rem; min-height:44px; }
 .ng-overview .ng-message button { min-height:44px; background:transparent; color:inherit; border:none; text-decoration:underline; }
+
+.ng-next {background:var(--ng-paper); padding:1.5rem; border-radius:var(--ng-panel)}
+.ng-next strong {display:block; font-size:1.25rem; margin:.5rem 0}

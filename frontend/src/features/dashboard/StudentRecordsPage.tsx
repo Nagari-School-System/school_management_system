@@ -22,7 +22,7 @@ export function StudentRecordsPage() {
   }, [user?.profileId]);
 
   return <section className="feature-page student-records">
-    <div className="page-intro"><span className="eyebrow">Student</span><h2>My records</h2><p>Attendance, published results, library, and transport.</p></div>
+    <div className="page-intro"><h2>My school record</h2><p>Attendance, published results, library, and transport.</p></div>
     {error && <div className="notice-card notice-error" role="alert">Records could not be loaded. Refresh this page to try again.</div>}
     {!records && !error && <p className="quiet-state">Loading records…</p>}
     {records && <>

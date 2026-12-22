@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { StaffQueue } from "./StaffQueue";
 import { Empty, Notice, Register } from "../../design/Controls";
 import "./overview.css";
@@ -57,7 +58,7 @@ const dateLabel = (value: string | Date) =>
     timeZone: "Africa/Lagos",
   }).format(new Date(value));
 const currency = (value: number) =>
-  `₦${value.toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
+  `₦${value.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 const lagosPart = (type: Intl.DateTimeFormatPartTypes) =>
   new Intl.DateTimeFormat("en-NG", {
     timeZone: "Africa/Lagos",
@@ -91,7 +92,19 @@ export function DashboardPage() {
           "/announcements/",
         );
         if (user?.role !== "STUDENT") {
-          const notices = await noticesPromise;
+          const attempts = useQuery({
+    queryKey:["practice-resume"], enabled:learner, staleTime:0, retry:false,
+    queryFn:async()=> (await api.get<{results:{id:number;title:string;status:string}[]}>("/practice/attempts/")).data.results
+      .find(item=>item.status==="IN_PROGRESS") ?? null
+  });
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(new Date()),30000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const clock = new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
+  const next = [...todayLessons].sort((a,b)=>a.start.localeCompare(b.start)).find(row=>row.end.slice(0,5)>clock);
+  const notices = await noticesPromise;
           if (!cancelled) setAnnouncements(notices.data.results.slice(0, 3));
           return;
         }
@@ -186,6 +199,18 @@ export function DashboardPage() {
     : null;
 
   const learner = user?.role === "STUDENT";
+  const attempts = useQuery({
+    queryKey:["practice-resume"], enabled:learner, staleTime:0, retry:false,
+    queryFn:async()=> (await api.get<{results:{id:number;title:string;status:string}[]}>("/practice/attempts/")).data.results
+      .find(item=>item.status==="IN_PROGRESS") ?? null
+  });
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(new Date()),30000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const clock = new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
+  const next = [...todayLessons].sort((a,b)=>a.start.localeCompare(b.start)).find(row=>row.end.slice(0,5)>clock);
   const notices = (
     <section className="ng-notices">
       <div className="ng-row">
@@ -244,11 +269,19 @@ export function DashboardPage() {
       </header>
       {error && learner ? (
         <Notice error>
-          Some school information could not be loaded. Refresh to try again.
+          School information unavailable. <button onClick={()=>setRetry(retry+1)}>Retry</button>
         </Notice>
       ) : learner ? (
         <div className="ng-columns">
           <section>
+            {next ? <div className="ng-next">
+              <h3>{next.start.slice(0,5)<=clock?"In class now":"Next lesson"}</h3>
+              <strong>{next.subject}</strong>
+              <p>{next.start.slice(0,5)} – {next.end.slice(0,5)}, {next.room || "Room pending"}</p>
+            </div> : todayLessons.length>0 && <Empty>Lessons have finished for today.</Empty>}
+            <Link to={attempts.data?`/practice?resume=${attempts.data.id}`:"/practice"}>
+              {attempts.data?"Resume "+attempts.data.title:"Browse practice sets"} <ArrowUpRight size={16}/>
+            </Link>
             <div className="ng-row">
               <h3>Today’s lessons</h3>
               <Link to="/scheduling">

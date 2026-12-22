@@ -66,5 +66,15 @@ for(const [role,title] of [['PRINCIPAL','Review attendance'],['TEACHER','Enter g
 }
 console.log('Passed #34');
 }
+if(!process.argv[2]||process.argv[2]==='35'){
+const {page,see,check}=await visit('STUDENT','/dashboard',(p,r)=>{
+ if(r.method()==='PATCH')return {statusCode:503};
+ if(p==='/practice/attempts/')return {results:[{status:'IN_PROGRESS',id:9,title:'Reading'}]};
+ if(p==='/practice/attempts/9/')return {id:9,status:'IN_PROGRESS',expires_at:new Date(Date.now()+60000).toISOString(),set:{kind:'MOCK',title:'Reading'},questions:[{id:1,prompt:'Pick one',options:['A','B']}]};
+ if(p.endsWith('/portal/'))return {student:{class:'A'},attendance:{present:1,late:0}}
+});
+await see('No term is available.');await page.getByText('Resume Reading').click();await see('Pick one');await page.getByRole('timer').waitFor();await page.getByRole('radio').first().press('Space');await page.getByText(/Your answer was not saved/).waitFor();await check();await page.close()
+console.log('Passed #35');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
