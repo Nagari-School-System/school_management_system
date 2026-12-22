@@ -52,3 +52,7 @@
   .ng-greeting dl { gap: .5rem 1rem; }
   .ng-summary { padding: 1rem; }
 }
+
+.ng-work article { margin-bottom:1.25rem; }
+.ng-work article a { font-size:1.125rem; min-height:44px; }
+.ng-overview .ng-message button { min-height:44px; background:transparent; color:inherit; border:none; text-decoration:underline; }

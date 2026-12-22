@@ -57,5 +57,14 @@ await page.waitForURL('**/scheduling');await check();await page.close();
 const signup=await visit(null,'/signup');await signup.see('Return to sign in');await signup.page.close();
 console.log('Passed #33');
 }
+if(!process.argv[2]||process.argv[2]==='34'){
+for(const [role,title] of [['PRINCIPAL','Review attendance'],['TEACHER','Enter grades'],['HR','Review leave requests'],['ACCOUNTANT','Review outstanding invoices']]){
+ let fail=true;
+ const {page,see,check}=await visit(role,'/dashboard',p=>p==='/announcements/'&&fail?{statusCode:503}:p==='/operations/'?{leave:[{status:'PENDING'}]}:p==='/finance/invoices/'?{results:[{balance:'20',due_date:'2020-01-01'}]}:{results:[]});
+ await see(title);if(role==='HR')await see('1 pending requests');if(role==='ACCOUNTANT')await see('1 outstanding, 1 overdue');
+ fail=false;await page.getByText('Retry notices').click();await see('No notices have been published.');await check();await page.close()
+}
+console.log('Passed #34');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Wallet,
-  Settings,
-  Megaphone,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { StaffQueue } from "./StaffQueue";
 import { Empty, Notice, Register } from "../../design/Controls";
 import "./overview.css";
 import { Link } from "react-router-dom";
@@ -82,6 +77,7 @@ export function DashboardPage() {
   const [seat, setSeat] = useState<number | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -155,7 +151,7 @@ export function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [user?.role, user?.profileId]);
+  }, [user?.role, user?.profileId, retry]);
 
   const firstName = user?.displayName.trim().split(/\s+/)[0] || "there";
   const weekday =
@@ -351,46 +347,10 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="ng-columns">
+          {user && <StaffQueue role={user.role} />}
           {error ? (
-            <Notice error>School notices could not be loaded. Refresh to try again.</Notice>
+            <Notice error>School notices could not be loaded. <button onClick={() => setRetry(retry+1)}>Retry notices</button></Notice>
           ) : notices}
-          <section className="ng-work">
-            <h3>Work areas</h3>
-            {["SUPER_ADMIN", "PRINCIPAL", "TEACHER"].includes(
-              user?.role ?? "",
-            ) && (
-              <Link to="/academics">
-                <BookOpen />
-                Academics and grades
-                <ArrowUpRight />
-              </Link>
-            )}
-            {["SUPER_ADMIN", "PRINCIPAL", "ACCOUNTANT"].includes(
-              user?.role ?? "",
-            ) && (
-              <Link to="/finance">
-                <Wallet />
-                Fees and invoices
-                <ArrowUpRight />
-              </Link>
-            )}
-            <Link to="/announcements">
-              <Megaphone />
-              School notices
-              <ArrowUpRight />
-            </Link>
-            {user?.role === "SUPER_ADMIN" && (
-              <a
-                href={`${(import.meta.env.VITE_API_URL ?? "/api").replace(/\/api\/?$/, "")}/admin/`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Settings />
-                Admin console
-                <ArrowUpRight />
-              </a>
-            )}
-          </section>
         </div>
       )}
     </section>
