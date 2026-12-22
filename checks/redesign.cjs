@@ -97,5 +97,14 @@ await page.fill('textarea','fixture');await button('Preview import').click();awa
 await page.getByRole('status').first().waitFor();assert.equal(await page.inputValue('textarea'),'fixture');assert.equal(saves,1);await check();await page.close()
 console.log('Passed #37');
 }
+if(!process.argv[2]||process.argv[2]==='38'){
+let n=0;
+const {page,see,check}=await visit('PRINCIPAL','/attendance/scanner',p=>p==='/attendance/scan/'?++n===1?{statusCode:400}:{type:'student',record_id:1,status:'PRESENT',name:'Test learner',duplicate:true}:undefined);
+const field=page.locator('#barcode-token');
+assert.equal(await field.getAttribute('type'),'password');
+for(const v of ['unknown','valid']){await field.fill(v);await field.press('Enter');if(v==='unknown')await page.getByRole('alert').waitFor();else await see('Already recorded');assert.equal(await field.inputValue(),'')}
+await see('Already recorded');await page.context().setOffline(true);await page.waitForTimeout(200);assert(await page.getByText('Verify collector').isDisabled());await field.fill('next');assert.equal(await page.getByText('Test learner').count(),0);await check();await page.close()
+console.log('Passed #38');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

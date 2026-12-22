@@ -80,3 +80,8 @@
 .ng-desk button:not(:disabled):hover {text-decoration:underline}
 .ng-desk button:disabled {cursor:not-allowed;opacity:.7}
 .ng-child {position:sticky;top:0;z-index:2;background:var(--ng-wash);padding:1rem}
+
+.ng-gate .scanner-card, .ng-gate .verification-card {min-height:0; padding:1rem}
+.ng-gate .scan-form label {display:grid; grid-template-columns:minmax(0,1fr)}
+.ng-gate .handover {background:var(--ng-paper)}
+.ng-gate [role=status] {overflow-wrap:anywhere;line-height:1.5}
