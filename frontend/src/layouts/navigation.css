@@ -1,0 +1,20 @@
+.ng-drawer { margin:0; width:min(22rem,95vw); height:100dvh; max-height:100dvh; border:0; padding:1rem; color:var(--ng-text); }
+.ng-drawer::backdrop { background:#14262280; }
+.ng-drawer > button { position:absolute; right:1rem; top:2rem; }
+.app-shell .sidebar-nav section > strong { display:block; font-size:.9375rem; margin:1rem .75rem .25rem; color:var(--ng-subtle); }
+.app-shell .sidebar-nav { overflow-y:auto; min-height:0; padding:.25rem; }
+.app-shell .sidebar-footer, .app-shell .user-meta, .app-shell .topbar-title { min-width:0; }
+.app-shell .user-meta strong, .app-shell .topbar-identity { overflow-wrap:anywhere; max-width:14rem; }
+.app-shell .admin-console-link { min-height:44px; display:flex; align-items:center; }
+.app-shell .topbar h1 { overflow-wrap:anywhere; }
+.ng-shortcuts { display:none; }
+@media(max-width:780px) {
+  .app-shell > .sidebar { display:none; }
+  .app-shell .mobile-menu-button { display:grid; }
+  .ng-shortcuts { display:flex; justify-content:space-around; background:var(--ng-paper); }
+  .ng-shortcuts :is(a,button) { display:grid; place-items:center; min-height:44px; min-width:44px; background:none; color:var(--ng-action); border:none; text-decoration:none; }
+  .ng-shortcuts .active { font-weight:700; text-decoration:underline; }
+  .app-shell .topbar { gap:.5rem; }
+  .app-shell .topbar h1 { font-size:1.125rem; }
+  .app-shell .notification-panel { width:min(90vw,22rem); }
+}

@@ -1,0 +1,43 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+async function visit(role,route,api=()=>undefined,width=390){
+ const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+ page.setDefaultTimeout(3500);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(role=>{
+ if(role){localStorage.setItem('school_user',JSON.stringify({username:'test',displayName:'Fictional Student',role,profileId:1}));localStorage.setItem('school_access_token','fixture');localStorage.setItem('school_refresh_token','fixture')}
+ },role);
+ await page.route('**/*',async r=>{
+ const req=r.request(),u=new URL(req.url()),p=u.pathname;
+ if(u.origin!=='http://localhost:4444')return r.abort();
+ if(p.startsWith('/api/')){
+ const json=await api(p.slice(4),req);
+ return r.fulfill(json?.statusCode?{status:json.statusCode,json:{error:'Unable to process'}}:{json:json??{results:[]}})
+ }
+ const file=path.join(process.cwd(),'frontend','dist',req.resourceType()==='document'?'index.html':p);
+ return fs.existsSync(file)?r.fulfill({path:file}):r.abort()
+ });
+ await page.goto('http://localhost:4444'+route);await page.waitForLoadState('networkidle');
+ const check=async()=>{
+ assert.deepEqual(errors,[]);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,route);
+ };
+ await check();
+ return {page,check,button:name=>page.getByRole('button',{name,exact:true}),see:t=>page.getByText(t,{exact:true}).first().waitFor()}
+}
+if(!process.argv[2]||process.argv[2]==='32'){
+for(const role of ['STUDENT','SUPER_ADMIN','PRINCIPAL','ACCOUNTANT','PARENT','TEACHER','HR']){
+ const {page,button,check}=await visit(role,'/announcements',p=>p==='/notifications/'?{results:[{id:1,title:'News',body:'Update',read:false}]}:undefined,320);
+ const open=button('Open navigation');
+ await open.press('Enter');await button('Log out').waitFor();
+ assert.equal(await page.getByRole('link',{name:'Admissions',exact:true}).count(),['SUPER_ADMIN','PRINCIPAL'].includes(role)?1:0);
+ await page.keyboard.press('Escape');assert(await open.evaluate(e=>e===document.activeElement));
+ await button('1 unread notifications').press('Enter');await page.keyboard.press('Escape');
+ await open.click();await page.getByRole('link',{name:'Overview',exact:true}).click();await page.waitForURL('**/dashboard');await page.goBack();await page.reload();await check();await page.close()
+}
+console.log('Passed #32');
+}
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
