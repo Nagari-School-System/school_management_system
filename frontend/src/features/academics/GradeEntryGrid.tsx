@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 import { api } from "../../services/api";
 
+import { Moderation } from "./Moderation";
+import { useAuthStore } from "../../store/auth";
+
 interface RosterEntry { student_id: number; name: string; admission_number: string; score: number | null }
 interface AssessmentMeta { id: number; title: string; subject: string; class_name: string; max_score: number }
 interface RosterResponse { assessment: AssessmentMeta; roster: RosterEntry[] }
@@ -18,7 +21,8 @@ async function saveScores({ assessmentId, scores }: SaveScoresPayload): Promise<
   await api.post("/academics/grades/bulk-save/", { assessment_id: assessmentId, scores });
 }
 
-export function GradeEntryGrid({ assessmentId }: { assessmentId: number }) {
+export function GradeEntryGrid({ assessmentId,termId }: { assessmentId: number;termId?:number }) {
+  const role=useAuthStore(s=>s.user?.role);
   const queryClient = useQueryClient();
   const [edits, setEdits] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
@@ -27,7 +31,21 @@ export function GradeEntryGrid({ assessmentId }: { assessmentId: number }) {
   const maxScore = data?.assessment.max_score ?? 100;
   const dirtyCount = Object.keys(edits).length;
 
-  useEffect(() => { setEdits({}); setError(""); setSaved(false); }, [assessmentId]);
+  useEffect(()=>{
+    if(!dirtyCount)return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
+    const block=(e:Event)=>{
+      const target=e.target as HTMLElement;
+      if(target.closest("a")||(e.type==="change"&&target.id==="assessment-select")){
+        if(!window.confirm("Discard unsaved scores?")){e.preventDefault();e.stopPropagation();
+          if(target instanceof HTMLSelectElement)target.value=String(assessmentId)}
+      }
+    };
+    window.addEventListener("beforeunload",warn);
+    document.addEventListener("click",block,true);
+    document.addEventListener("change",block,true);
+    return ()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",block,true);document.removeEventListener("change",block,true)};
+  },[dirtyCount,assessmentId]);
 
   const saveMutation = useMutation({
     mutationFn: saveScores,
@@ -51,7 +69,7 @@ export function GradeEntryGrid({ assessmentId }: { assessmentId: number }) {
 
   return <section className="grade-entry surface-card">
     <div className="section-title-row grade-entry-heading">
-      <div><span className="eyebrow">Class roster</span><h3>{data ? `${data.assessment.title} · ${data.assessment.subject}` : "Grade entry"}</h3><p>{data ? `${data.assessment.class_name} · scores out of ${maxScore}` : "Review and save assessment scores."}</p></div>
+      <div><h3>{data ? `${data.assessment.title} · ${data.assessment.subject}` : "Grade entry"}</h3><p>{data ? `${data.assessment.class_name} · scores out of ${maxScore}` : "Review and save assessment scores."}</p></div>
       <button type="button" className="button button-primary save-button" disabled={!Object.values(edits).some((value) => value !== "") || hasInvalidScores || saveMutation.isPending} onClick={save}>
         {saveMutation.isPending ? <><Loader2 size={16} className="spin" /> Saving…</> : <><Save size={16} /> Save {dirtyCount ? `${dirtyCount} score${dirtyCount === 1 ? "" : "s"}` : "changes"}</>}
       </button>
@@ -69,11 +87,15 @@ export function GradeEntryGrid({ assessmentId }: { assessmentId: number }) {
         const changed = row.student_id in edits;
         return <tr key={row.student_id} className={changed ? "row-edited" : undefined}>
           <td><strong>{row.name}</strong></td><td className="muted-cell">{row.admission_number}</td>
-          <td className="score-cell"><input type="number" min={0} max={maxScore} step="0.5" inputMode="decimal" aria-label={`Score for ${row.name}`} aria-invalid={invalid} className={invalid ? "score-input score-invalid" : "score-input"} value={scoreFor(row)} onChange={(event) => { setSaved(false); setEdits((current) => ({ ...current, [row.student_id]: event.target.value })); }} /></td>
+          <td className="score-cell"><input type="number" min={0} max={maxScore} step="0.01" disabled={saveMutation.isPending} inputMode="decimal" aria-label={`Score for ${row.name}`} aria-invalid={invalid} className={invalid ? "score-input score-invalid" : "score-input"} value={scoreFor(row)} onChange={(event) => { setSaved(false); setEdits((current) => ({ ...current, [row.student_id]: event.target.value })); }} />
+          <small>{invalid?"Enter 0 to "+maxScore:changed?"Unsaved":scoreFor(row)===""?"Missing":""}</small></td>
         </tr>;
       })}
       {data.roster.length === 0 && <tr><td colSpan={3} className="table-empty">No students are currently enrolled in this class.</td></tr>}
     </tbody></table></div>}
+    {data&&termId&&role&&["PRINCIPAL","SUPER_ADMIN"].includes(role)&&
+      (dirtyCount||saveMutation.isPending?<p>Save changes before reviewing reports.</p>:
+       <Moderation term={termId} roster={data.roster}/>)}
   </section>;
 }
 

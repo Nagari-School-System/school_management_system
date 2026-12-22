@@ -123,5 +123,18 @@ await button('Confirm record payment').dblclick();await see('NG-123');assert.equ
 await page.getByLabel('Action').selectOption('reverse');assert(await page.locator('[name=reason]').evaluate(e=>e.required));await check();await page.close()
 console.log('Passed #40');
 }
+if(!process.argv[2]||process.argv[2]==='41'){
+let released=false;
+const {page,button,see,check}=await visit('PRINCIPAL','/academics',(p,r)=>{
+ const assessment={id:1,title:'Quiz',class_name:'A',subject:'Math',term:'First',term_id:3,max_score:10};
+ if(p.endsWith('/assessments/'))return {results:[assessment]};
+ if(p.includes('roster'))return {assessment,roster:[{student_id:4,name:'Ada',admission_number:'F',score:0}]};
+ if(p.includes('revisions'))return {results:[{version:1,reason:'',average:'0'}]};
+ if(p.includes('publish')){const data=r.postDataJSON();if(data.preview)return {average:'0',grades:[{subject:'Math',assessment:'Quiz',score:'0',max_score:'10',weight:'50'}]};released=data.include_rank===false&&data.reviewed_grades.length===1;return {revision:2}}
+});
+await page.getByLabel('Learner').selectOption('4');await button('Preview report').click();await see('Weighted average 0%');assert(await button('Publish report').isDisabled());await page.getByLabel('Correction reason').fill('Rechecked');
+page.once('dialog',d=>d.accept());await button('Publish report').click();await page.getByText(/Published revision/).waitFor();assert(released);await page.getByLabel('Score for Ada').fill('11');await see('Enter 0 to 10');await check();await page.close()
+console.log('Passed #41');
+}
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

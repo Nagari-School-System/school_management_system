@@ -187,10 +187,12 @@ class SilverAcceptance(TestCase):
         grade = Grade.objects.create(assessment=second, student=self.child, score=20)
         self.assertEqual(release(preview=True).json()["average"], "87.50")
         self.assertFalse(ReportCardRevision.objects.exists())
-        self.assertEqual(release().status_code, 200)
+        reviewed = release(preview=True).json()["grades"]
+        self.assertEqual(release(reviewed_grades=reviewed).status_code, 200)
         grade.score = 12
         grade.save()
         self.assertEqual(release().status_code, 409)
+        self.assertEqual(release(reviewed_grades=reviewed, correction_reason="Stale").status_code, 409)
         original = revision_html(ReportCardRevision.objects.get())
         self.assertIn("20.00 / 20.00", original)
         self.assertNotIn("Position", original)
