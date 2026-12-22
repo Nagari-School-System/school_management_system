@@ -626,7 +626,42 @@ class SchedulingAPITests(TestCase):
         self.assertEqual(papers[0]["subject"], "Mathematics")
         self.assertEqual(papers[0]["candidate_count"], 2)
 
+    def test_exam_conflicts_and_regeneration(self):
+        from examplan.models import Window, Publication
+        from examplan.views import publish
+        slot = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="09:00", end="11:00")
+        with self.assertRaisesMessage(ValidationError, "invigilators"):
+            publish(self.examination.pk, 0)
+        slot.available.add(self.teacher)
+        publish(self.examination.pk, 0)
+        other = ExamPaper.objects.create(examination=self.examination, subject=Subject.objects.create(code="XY", name="XY"),
+            exam_date=self.paper.exam_date, start_time="09:00", room=Room.objects.create(name="Extra"))
+        ExamCandidate.objects.create(paper=other, student=self.student)
+        slot.available.add(_make_teacher("extra", "extra"))
+        with self.assertRaisesMessage(ValidationError, "overlaps"):
+            publish(self.examination.pk, 1)
+        self.assertEqual(Publication.objects.count(), 1)
+        later = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="11:00", end="13:00")
+        later.available.add(self.teacher)
+        self.assertEqual(publish(self.examination.pk, 1).version, 2)
+        headers = self._auth_header("sched-admin")
+        for mode in ("duties", "halls"):
+            result = self.client.get(f"/api/exams/{self.examination.pk}/plans/?export={mode}",
+                                     **headers)
+            self.assertEqual(result.status_code, 200)
+            self.assertIn(b"staff_id" if mode == "duties" else b"student_id", result.content)
+
     def test_student_exam_papers_are_scoped_to_their_own_candidate_records(self):
+        from examplan.models import Window
+        from examplan.views import publish
+        headers = self._auth_header("api-student")
+        path = f"/api/scheduling/seating/{self.paper.pk}/"
+        self.assertEqual(self.client.get(path, **headers).status_code, 403)
+        slot = Window.objects.create(exam=self.examination, day=self.paper.exam_date, start="09:00", end="11:00")
+        slot.available.add(self.teacher)
+        publish(self.examination.pk, 0)
+        seats = self.client.get(path, **headers).json()["halls"][0]["seats"]
+        self.assertEqual([s["student_id"] for s in seats], [self.student.pk])
         response = self.client.get("/api/exams/papers/", **self._auth_header("api-student"))
 
         self.assertEqual(response.status_code, 200)

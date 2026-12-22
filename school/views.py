@@ -330,6 +330,9 @@ def rooms_api(request):
 
 @jwt_login_required
 def exam_papers_api(request):
+    if request.user.has_role("STUDENT", "PARENT"):
+        from examplan.views import family
+        return family(request)
     candidates = ExamCandidate.objects.all()
     staff_view = request.user.has_role(*STAFF_ROLES)
     if request.user.has_role("STUDENT") and hasattr(request.user, "student_profile"):
@@ -640,6 +643,9 @@ def generate_seating_api(request):
 
 @jwt_login_required
 def seating_plan_api(request, paper_id):
+    if request.user.has_role("STUDENT", "PARENT"):
+        from examplan.views import family
+        return family(request, paper_id)
     """GET /api/scheduling/seating/<paper_id>/ -> the seating plan, grouped by hall."""
     if request.user.has_role(*STAFF_ROLES):
         allowed_student_ids = None

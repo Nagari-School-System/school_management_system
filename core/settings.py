@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'corsheaders',  # Enables CORS for Vercel frontend
     'accounts',
     'school',
+    'examplan',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
