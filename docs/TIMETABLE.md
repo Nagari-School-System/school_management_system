@@ -13,3 +13,9 @@ Apply examplan migrations. Register candidates per paper, configure primary and 
 Leadership POSTs /api/exams/ID/plans/?expected=0 to generate and publish the first allocation atomically. Pass the current version on regeneration. Missing capacity, availability or conflicts return 409 and leave earlier publications intact. A successful response returns version and unresolved adjacent count. Draft seating does not replace published family views. Withdrawing candidate registration or unlinking a guardian removes access.
 
 GET the same route with export=halls or export=duties and optional version=1 to download a CSV using school record IDs. Times are school local. Keep prior snapshots for reconciliation. To revert an allocation, restore its inputs and publish a new version. Suspend publication before rolling back code and preserve the snapshot table.
+
+### Editing and publishing
+
+Select the term and class. Filter by teacher or hall and use Print preview for the current view. Leadership can drag a lesson or activate Move and choose a destination by keyboard. Unlock protected lessons before moving. On conflict the grid stays unchanged. Refresh before retrying a stale edit. Edited rows become drafts and are hidden from families until republished.
+
+Review all classes before confirming Publish entire term. The POST to /api/timetable/{term}/publish/ requires the version string from GET /api/timetable/{term}/. Changes anywhere in that term invalidate the preview. Check a student account after release. Run checks/scheduleui.cjs with Node, playwright-core and installed Chrome after building frontend to reproduce the mobile conflict test.

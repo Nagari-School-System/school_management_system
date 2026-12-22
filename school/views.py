@@ -234,8 +234,17 @@ def attendance_review_api(request):
     return JsonResponse({"id": record.id, "status": record.status, "notes": record.notes})
 
 
+def _schedule_version(entries):
+    import hashlib
+    stamps = sorted((row.pk, row.updated_at.isoformat()) for row in entries)
+    return hashlib.sha256(json.dumps(stamps).encode()).hexdigest()
+
+
 @jwt_login_required
+@transaction.atomic
 def timetable_api(request, term_id):
+    if request.user.has_role(*SCHOOL_LEADS):
+        Term.objects.select_for_update().filter(pk=term_id).first()
     entries = TimetableEntry.objects.filter(term_id=term_id).select_related("subject", "school_class", "teacher__user")
     if request.user.has_role("PARENT", "STUDENT"):
         entries = entries.filter(published=True)
@@ -255,7 +264,7 @@ def timetable_api(request, term_id):
         if school_class and str(school_class) not in {str(class_id) for class_id in class_ids}:
             return JsonResponse({"error": "You cannot view this class timetable."}, status=403)
         entries = entries.filter(school_class_id__in=class_ids)
-    elif school_class:
+    if school_class:
         entries = entries.filter(school_class_id=school_class)
     if request.user.has_role(*STAFF_ROLES):
         if request.GET.get("teacher"):
@@ -265,6 +274,8 @@ def timetable_api(request, term_id):
     return JsonResponse(
         {
             "term": term_id,
+            "version": _schedule_version(TimetableEntry.objects.filter(term_id=term_id))
+            if request.user.has_role(*SCHOOL_LEADS) else None,
             "periods": [
                 {
                     "id": period.id,
@@ -589,6 +600,8 @@ def edit_timetable_entry_api(request, entry_id):
         term_id = TimetableEntry.objects.values_list("term_id", flat=True).get(pk=entry_id)
         Term.objects.select_for_update().get(pk=term_id)
         entry = TimetableEntry.objects.select_for_update().get(pk=entry_id)
+        if not isinstance(payload, dict):
+            return JsonResponse({"error": "Invalid schedule edit."}, status=400)
         expected = payload.get("updated_at")
         if expected != entry.updated_at.isoformat():
             return JsonResponse({"error": "This lesson changed since you opened it. Reload before editing.", "current_updated_at": entry.updated_at.isoformat()}, status=409)
@@ -638,6 +651,13 @@ def publish_timetable_api(request, term_id):
     entries = TimetableEntry.objects.filter(term_id=term_id)
     if not entries.exists():
         return JsonResponse({"error": "There are no timetable entries to publish."}, status=409)
+    try:
+        payload = json.loads(request.body or "{}")
+    except ValueError:
+        return JsonResponse({"error": "Invalid request."}, status=400)
+    entries = entries.select_for_update()
+    if not isinstance(payload, dict) or payload.get("version") != _schedule_version(entries):
+        return JsonResponse({"error": "The term timetable changed. Refresh and review before publishing."}, status=409)
     version = max(item.publication_version for item in entries) + 1
     entries.update(published=True, publication_version=version, updated_at=timezone.now())
     return JsonResponse({"term_id": term_id, "published": True, "version": version, "entries": entries.count()})

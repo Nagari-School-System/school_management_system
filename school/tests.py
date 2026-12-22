@@ -222,6 +222,23 @@ class TimetableEngineTests(TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(patch(weekday=4, updated_at=result.json()["updated_at"]).status_code, 409)
 
+        url = f"/api/timetable/{self.term.pk}/"
+        with override("accounts.authentication.get_jwt_user", return_value=lead):
+            preview = self.client.get(url).json()
+            self.assertEqual(self.client.post(url+"publish/", {"version": "old"}, content_type="application/json").status_code, 409)
+            publish = lambda: self.client.post(url+"publish/", {"version": preview["version"]}, content_type="application/json")
+            self.assertEqual(publish().status_code, 200)
+            self.assertEqual(publish().status_code, 409)
+        learner = StudentProfile.objects.create(admission_number="SCHED", school_class=entry.school_class,
+                                                user=User.objects.create_user(username="viewer", role="STUDENT"))
+        with override("accounts.authentication.get_jwt_user", return_value=learner.user):
+            actual = self.client.get(url).json()["results"]
+        def slots(rows):
+            return sorted((r["id"], r["weekday"], r["start"], r["subject"], r["room"]) for r in rows
+                          if r["class_id"] == entry.school_class_id)
+        self.assertTrue(actual)
+        self.assertEqual(slots(actual), slots(preview["results"]))
+
     def test_raises_without_any_assignments(self):
         with self.assertRaises(ValidationError):
             generate_timetable(self.term)
