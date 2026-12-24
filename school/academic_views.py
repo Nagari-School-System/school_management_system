@@ -73,8 +73,11 @@ def assessments_api(request):
                 "id": assessment.id,
                 "title": assessment.title,
                 "subject": assessment.subject.name,
+                "subject_id": assessment.subject_id,
                 "class_name": str(school_class) if school_class else "Class not assigned",
+                "class_id": school_class.id if school_class else None,
                 "term": str(assessment.term),
+                "term_id": assessment.term_id,
                 "max_score": float(assessment.max_score),
                 "date": assessment.date.isoformat() if assessment.date else None,
             }
@@ -208,6 +211,10 @@ def topics_api(request):
         return JsonResponse({"error": "You cannot manage learning topics."}, status=403)
     if request.method == "GET":
         topics = LearningTopic.objects.select_related("subject")
+        if request.user.has_role("TEACHER"):
+            if not hasattr(request.user, "staff_profile"):
+                return JsonResponse({"results": []})
+            topics = topics.filter(subject_id__in=SubjectAssignment.objects.filter(teacher=request.user.staff_profile).values_list("subject_id", flat=True))
         if request.GET.get("subject"):
             topics = topics.filter(subject_id=request.GET["subject"])
         return JsonResponse({"results": [{"id": item.id, "name": item.name, "subject": item.subject.name, "subject_id": item.subject_id, "description": item.description} for item in topics]})

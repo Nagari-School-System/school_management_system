@@ -152,6 +152,79 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .student-summary span { color: var(--muted); font-size: 13px; }
 .student-summary strong { margin-top: 7px; font-size: 20px; }
 
+/* Calm route transitions and first successful sign-in reveal. */
+.route-transition { animation-duration: .24s; animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; }
+.effect-dashboard { animation-name: page-arrive; }
+.effect-records { animation-name: records-arrive; }
+.effect-scanner { animation-name: scanner-arrive; }
+.effect-review { animation-name: review-arrive; }
+.effect-academics { animation-name: academics-arrive; }
+.effect-schedule { animation-name: schedule-arrive; }
+.effect-finance { animation-name: finance-arrive; }
+.effect-announcements { animation-name: announcements-arrive; }
+.effect-family { animation-name: family-arrive; }
+.effect-practice { animation-name: practice-arrive; }
+.effect-question-bank { animation-name: bank-arrive; }
+.effect-operations { animation-name: operations-arrive; }
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+@keyframes page-arrive { from { opacity: .72; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes records-arrive { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scanner-arrive { from { opacity: .5; clip-path: inset(0 0 0 12%); } to { opacity: 1; clip-path: inset(0); } }
+@keyframes review-arrive { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes academics-arrive { from { opacity: 0; transform: perspective(900px) rotateX(2deg) translateY(5px); } to { opacity: 1; transform: perspective(900px) rotateX(0) translateY(0); } }
+@keyframes schedule-arrive { from { opacity: .5; transform: translateX(-8px) scale(.995); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes finance-arrive { from { opacity: 0; clip-path: inset(0 0 100%); } to { opacity: 1; clip-path: inset(0); } }
+@keyframes announcements-arrive { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: blur(0); } }
+@keyframes family-arrive { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
+@keyframes practice-arrive { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes bank-arrive { from { opacity: 0; transform: perspective(800px) rotateY(-2deg); } to { opacity: 1; transform: perspective(800px) rotateY(0); } }
+@keyframes operations-arrive { from { opacity: .3; transform: translateX(7px) translateY(3px); } to { opacity: 1; transform: translateX(0) translateY(0); } }
+.first-signin-shatter { position: relative; isolation: isolate; animation: page-arrive .35s ease-out both; }
+.first-signin-shatter::before, .first-signin-shatter::after { position: fixed; inset: 0; z-index: 90; pointer-events: none; content: ""; opacity: 0; }
+.first-signin-shatter::before { background: linear-gradient(127deg, transparent 0 43%, #ffffffc9 43.1% 43.35%, transparent 43.45% 100%), linear-gradient(26deg, transparent 0 61%, #dcefe1a8 61.1% 61.35%, transparent 61.45% 100%), linear-gradient(155deg, transparent 0 72%, #ffffffb8 72.1% 72.3%, transparent 72.4% 100%); animation: glass-flash .8s ease-out both; }
+.first-signin-shatter::after { background: linear-gradient(44deg, transparent 0 35%, #e7f1e9b3 35.1% 35.25%, transparent 35.35% 100%), linear-gradient(112deg, transparent 0 54%, #ffffffa8 54.1% 54.3%, transparent 54.4% 100%), linear-gradient(170deg, transparent 0 82%, #dcefe18c 82.1% 82.3%, transparent 82.4% 100%); animation: glass-flash .94s .04s ease-out both; }
+@keyframes glass-flash { 0% { opacity: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: scale(1.015); } 12% { opacity: .9; } 58% { opacity: .48; clip-path: polygon(0 0, 100% 9%, 88% 100%, 7% 91%); transform: scale(1); } 100% { opacity: 0; clip-path: polygon(14% 8%, 92% 19%, 75% 93%, 18% 81%); transform: scale(.99); } }
+.permission-notice { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.permission-notice .panel-close { margin-left: auto; }
+.tutorial-backdrop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 20px; background: #10261d75; backdrop-filter: blur(3px); }
+.tutorial-dialog { width: min(100%, 480px); padding: 25px; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--surface); box-shadow: 0 24px 80px #0d211a38; animation: tutorial-arrive .24s ease-out both; }
+@keyframes tutorial-arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.tutorial-topline, .tutorial-topline > span, .tutorial-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tutorial-topline > span { justify-content: flex-start; color: var(--green-dark); font-size: 13px; font-weight: 700; }
+.tutorial-progress { height: 4px; margin: 19px 0 22px; overflow: hidden; border-radius: 99px; background: var(--surface-muted); }
+.tutorial-progress span { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width .2s ease; }
+.tutorial-dialog h2 { margin: 9px 0; font-family: "Manrope", sans-serif; font-size: 27px; letter-spacing: -.04em; }
+.tutorial-dialog > p { min-height: 67px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.tutorial-next { margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+.tutorial-next > span { color: var(--muted); font-size: 12px; }
+.announcement-compose { display: grid; gap: 10px; padding: 22px; }
+.announcement-compose h3 { margin: 0 0 4px; font-family: "Manrope", sans-serif; font-size: 20px; }
+.announcement-compose textarea { resize: vertical; }
+.notice-compose-row { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(160px, 1fr) minmax(100px, .7fr) minmax(180px, 1fr); align-items: end; gap: 10px; }
+.notice-compose-row .field-label { margin: 0; }
+.notice-compose-row select, .notice-compose-row input { min-height: 43px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); background: white; font: inherit; }
+.inventory-action-row { display: grid; gap: 8px; padding: 11px 0; border-top: 1px solid var(--line); }
+.inventory-action-row .compact-row { padding-top: 0; border-top: 0; }
+.inventory-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.stock-quantity { width: 75px; min-height: 38px; padding: 6px 8px; }
+.inventory-controls .button { min-height: 38px; }
+.family-settings { display: grid; gap: 10px; padding: 20px; }
+.family-settings h3 { margin: 0; font-family: "Manrope", sans-serif; font-size: 18px; }
+.preference-grid { display: flex; flex-wrap: wrap; gap: 12px 22px; }
+.preference-grid label { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; }
+.academic-tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.academic-tabs .tab { min-height: 46px; white-space: nowrap; }
+.publish-panel { display: grid; max-width: 860px; gap: 12px; padding: 22px; }
+.publish-panel h3 { margin: 0; font-family: "Manrope", sans-serif; font-size: 20px; }
+.publish-panel > p { margin: 0 0 8px; color: var(--muted); line-height: 1.55; }
+.publish-panel select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: white; font: inherit; }
+.publish-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 7px; }
+.revision-list { display: grid; gap: 5px; margin-top: 8px; }
+.topic-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.topic-list span { padding: 6px 9px; border-radius: 99px; color: var(--green-dark); background: #edf5ee; font-size: 12px; }
+@media (max-width: 760px) { .notice-compose-row { grid-template-columns: 1fr; } .inventory-controls .button { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .route-transition, .first-signin-shatter, .first-signin-shatter::before, .first-signin-shatter::after, .tutorial-dialog { animation: none !important; filter: none !important; clip-path: none !important; transform: none !important; } }
+
 @media (max-width: 1100px) {
   .sidebar { width: 218px; }
   .main-content { margin-left: 218px; }

@@ -1,6 +1,6 @@
 import json
 import hmac
-from datetime import date
+from datetime import date, datetime
 
 from django.conf import settings
 from django.db.models import Q
@@ -358,8 +358,32 @@ def exam_papers_api(request):
     )
 
 
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
 @jwt_login_required
 def announcements_api(request):
+    if request.method == "POST":
+        if not request.user.has_role("SUPER_ADMIN", "PRINCIPAL"):
+            return JsonResponse({"error": "Only school leadership can publish announcements."}, status=403)
+        try:
+            payload = json.loads(request.body or "{}")
+            if not isinstance(payload, dict):
+                raise ValueError
+            title = str(payload.get("title", "")).strip()
+            body = str(payload.get("body", "")).strip()
+            audience = str(payload.get("audience", "")).upper()
+            expires_at = datetime.fromisoformat(payload["expires_at"]) if payload.get("expires_at") else None
+            if expires_at and timezone.is_naive(expires_at):
+                expires_at = timezone.make_aware(expires_at)
+        except (ValueError, TypeError, json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"error": "Enter valid announcement details and expiry."}, status=400)
+        if not title or len(title) > 150 or not body or audience not in {"ALL", "STAFF", "STUDENTS", "PARENTS"}:
+            return JsonResponse({"error": "A title (up to 150 characters), body and valid audience are required."}, status=400)
+        if expires_at and expires_at <= timezone.now():
+            return JsonResponse({"error": "Expiry must be in the future."}, status=400)
+        item = Announcement.objects.create(title=title, body=body, audience=audience, published_at=timezone.now(), expires_at=expires_at, published_by=request.user)
+        AuditLog.objects.create(actor=request.user, action="CREATE", model_name="Announcement", object_id=str(item.id), details={"audience": audience})
+        return JsonResponse({"id": item.id, "title": item.title, "body": item.body, "audience": item.audience, "published_at": item.published_at.isoformat()}, status=201)
     now = timezone.now()
     announcements = Announcement.objects.filter(published_at__lte=now).filter(
         Q(expires_at__isnull=True) | Q(expires_at__gt=now)

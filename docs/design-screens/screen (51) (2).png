@@ -1,0 +1,424 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Nagari School Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1F6E43',
+        'on-success': '#FFFFFF',
+        'success-container': '#DFF3E6',
+        'on-success-container': '#0F3E24',
+        'warning': '#9A6300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FCEBC8',
+        'on-warning-container': '#593800',
+        'light-primary': '#012D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4332',
+        'light-on-primary-container': '#C1ECD4',
+        'light-secondary': '#526259',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D5E7DB',
+        'light-on-secondary-container': '#101E17',
+        'light-tertiary': '#401B1B',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#5A302F',
+        'light-on-tertiary-container': '#FFDAD8',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9FAF6',
+        'light-on-background': '#1A1C1A',
+        'light-surface': '#F9FAF6',
+        'light-surface-dim': '#DADAD7',
+        'light-surface-bright': '#F9FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F1',
+        'light-surface-container': '#EEEEEB',
+        'light-surface-container-high': '#E8E8E5',
+        'light-surface-container-highest': '#E2E3E0',
+        'light-on-surface': '#1A1C1A',
+        'light-surface-variant': '#DDE4DE',
+        'light-on-surface-variant': '#414844',
+        'light-outline': '#717973',
+        'light-outline-variant': '#C1C8C2',
+        'light-inverse-surface': '#2F312F',
+        'light-inverse-on-surface': '#F0F1EE',
+        'light-inverse-primary': '#A5D0B9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#A5D0B9',
+        'dark-on-primary': '#0E3727',
+        'dark-primary-container': '#1B4332',
+        'dark-on-primary-container': '#C1ECD4',
+        'dark-secondary': '#B9CBBF',
+        'dark-on-secondary': '#25342C',
+        'dark-secondary-container': '#3D4D44',
+        'dark-on-secondary-container': '#D5E7DB',
+        'dark-tertiary': '#F5B7B4',
+        'dark-on-tertiary': '#4C2524',
+        'dark-tertiary-container': '#5A302F',
+        'dark-on-tertiary-container': '#FFDAD8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E2E3E0',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#121412',
+        'dark-surface-bright': '#383A38',
+        'dark-surface-container-lowest': '#0C0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1E201E',
+        'dark-surface-container-high': '#282A29',
+        'dark-surface-container-highest': '#333533',
+        'dark-on-surface': '#E2E3E0',
+        'dark-surface-variant': '#414844',
+        'dark-on-surface-variant': '#C1C8C2',
+        'dark-outline': '#8B938D',
+        'dark-outline-variant': '#414844',
+        'dark-inverse-surface': '#E2E3E0',
+        'dark-inverse-on-surface': '#2F312F',
+        'dark-inverse-primary': '#3F6653',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body min-h-[1024px] flex flex-col relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Ambient Glassmorphism Backdrop -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_rgba(27,67,50,0.12),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(165,208,185,0.14),_transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(165,208,185,0.12),_transparent_52%),radial-gradient(ellipse_at_bottom_left,_rgba(27,67,50,0.32),_transparent_58%)]"></div>
+
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-gutter-md focus:left-gutter-md focus:z-50 focus:px-gutter-md focus:py-gutter-sm focus:rounded focus:bg-light-primary dark:focus:bg-dark-primary focus:text-light-on-primary dark:focus:text-dark-on-primary focus:font-label focus:text-label-lg">
+    Skip to sign in form
+  </a>
+
+  <!-- Signed-out Glassmorphic Header -->
+  <header class="w-full sticky top-0 z-20 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/75 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="/login" class="inline-flex items-center gap-gutter-sm text-light-primary dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded-sm px-gutter-xs py-gutter-xs">
+        <span class="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center font-headline text-title-lg" aria-hidden="true">N</span>
+        <div class="flex flex-col">
+          <span class="font-headline text-headline-md text-light-primary dark:text-dark-on-surface leading-none" data-design-text-token="headline-md">Nagari</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-primary" data-design-text-token="label-sm">School Portal</span>
+        </div>
+      </a>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">
+          First Term · 2026/2027
+        </span>
+        <button id="theme-toggle" type="button" aria-label="Switch color theme" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low/80 dark:bg-dark-surface-container-high/80 border border-light-outline-variant/70 dark:border-dark-outline-variant/70 text-light-on-surface dark:text-dark-on-surface">
+          <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+        </button>
+        <a href="/signup" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded text-light-primary dark:text-dark-primary hover:bg-light-secondary-container/50 dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Request access</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Split Glassmorphic Editorial Sign-In Canvas -->
+  <main id="main-content" class="flex-1 flex items-center justify-center px-gutter-md lg:px-gutter-xl py-gutter-xl">
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 rounded-lg overflow-hidden border border-light-outline-variant/70 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/75 backdrop-blur-xl">
+
+      <!-- Left: Deep Forest Editorial & School-Day Context Panel -->
+      <section class="lg:col-span-6 relative bg-light-primary/95 dark:bg-dark-surface-container-lowest/90 text-light-on-primary dark:text-dark-on-surface p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg overflow-hidden border-b lg:border-b-0 lg:border-r border-light-primary-container dark:border-dark-outline-variant/60">
+        <div class="relative flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container/80 border border-light-on-primary-container/25 dark:border-dark-primary/30 text-light-on-primary-container dark:text-dark-on-primary-container">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">school</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">School Management Portal</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-primary-container dark:text-dark-primary tabular-nums" data-design-text-token="mono-md">WAT (UTC+1)</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-primary dark:text-dark-on-surface text-balance" data-design-text-token="display-lg">
+              One calm place for the school day.
+            </h1>
+            <p class="font-body text-body-lg text-light-on-primary-container dark:text-dark-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-lg">
+              A shared school portal for timetables, daily attendance, published results, school notices, and fee records.
+            </p>
+          </div>
+        </div>
+
+        <!-- Editorial School Study Photograph -->
+        <div class="relative rounded-md overflow-hidden border border-light-on-primary-container/20 dark:border-dark-outline-variant/60">
+          <img src="images/image_1.png" alt="Quiet school library study table with open notebooks and textbooks in warm morning light" class="w-full h-44 sm:h-48 object-cover">
+        </div>
+
+        <!-- Glassmorphic School-Day Snapshot Card -->
+        <div class="relative flex flex-col gap-gutter-md">
+          <div class="rounded-md bg-light-primary-container/85 dark:bg-dark-surface-container/75 backdrop-blur-md border border-light-on-primary-container/20 dark:border-dark-outline-variant/60 p-gutter-md flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Today at school</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0 whitespace-nowrap" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                Term in session
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <div class="rounded bg-light-primary/60 dark:bg-dark-surface-container-low/70 border border-light-on-primary-container/15 dark:border-dark-outline-variant/50 p-gutter-sm flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-on-primary-container dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">schedule</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Morning assembly</span>
+                  <span class="font-mono text-mono-md text-light-on-primary dark:text-dark-on-surface tabular-nums" data-design-text-token="mono-md">07:45 · Main Hall</span>
+                </div>
+              </div>
+              <div class="rounded bg-light-primary/60 dark:bg-dark-surface-container-low/70 border border-light-on-primary-container/15 dark:border-dark-outline-variant/50 p-gutter-sm flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-on-primary-container dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">event_note</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Mid-term window</span>
+                  <span class="font-mono text-mono-md text-light-on-primary dark:text-dark-on-surface tabular-nums" data-design-text-token="mono-md">Begins 26 Oct</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-gutter-sm border-t border-light-on-primary-container/15 dark:border-dark-outline-variant/50 flex flex-wrap items-center gap-gutter-xs">
+              <span class="font-body text-body-md text-light-on-primary-container dark:text-dark-on-surface-variant mr-gutter-xs" data-design-text-token="body-md">Access for:</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-surface-container-high text-light-on-primary-container dark:text-dark-on-surface border border-light-on-primary-container/20 dark:border-dark-outline-variant/60 font-label text-label-sm" data-design-text-token="label-sm">Students</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-surface-container-high text-light-on-primary-container dark:text-dark-on-surface border border-light-on-primary-container/20 dark:border-dark-outline-variant/60 font-label text-label-sm" data-design-text-token="label-sm">Parents</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-surface-container-high text-light-on-primary-container dark:text-dark-on-surface border border-light-on-primary-container/20 dark:border-dark-outline-variant/60 font-label text-label-sm" data-design-text-token="label-sm">Teachers</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-surface-container-high text-light-on-primary-container dark:text-dark-on-surface border border-light-on-primary-container/20 dark:border-dark-outline-variant/60 font-label text-label-sm" data-design-text-token="label-sm">Staff</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm text-light-on-primary-container dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">verified_user</span>
+            <p class="font-body text-body-md text-light-on-primary-container dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+              Drafts, private teacher notes, and unpublished grades stay hidden until officially released.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Glassmorphic Sign-In Form -->
+      <section class="lg:col-span-6 p-gutter-lg sm:p-gutter-xl flex flex-col justify-center bg-light-surface-container-lowest/60 dark:bg-dark-surface-container/60">
+        <div class="w-full max-w-md mx-auto flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-primary" data-design-text-token="label-sm">Account sign in</span>
+            <h2 class="font-headline text-headline-md text-light-primary dark:text-dark-on-surface" data-design-text-token="headline-md">Sign in to Nagari</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+              Enter the username and password issued by your school administrator.
+            </p>
+          </div>
+
+          <!-- Inline error / network alert (hidden by default) -->
+          <div id="form-alert" role="alert" hidden class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-error/30 dark:border-dark-error/30">
+            <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <p id="form-alert-title" class="font-label text-label-lg" data-design-text-token="label-lg">Unable to sign in</p>
+              <p id="form-alert-body" class="font-body text-body-md" data-design-text-token="body-md"></p>
+            </div>
+          </div>
+
+          <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="username" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Username</label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">person</span>
+                <input id="username" name="username" type="text" autocomplete="username" required placeholder="e.g. chidinma.okafor" aria-describedby="username-hint" class="w-full min-h-[44px] pl-10 pr-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-low/80 border border-light-outline dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 font-body text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/25 dark:focus:ring-dark-primary/25 focus:outline-none">
+              </div>
+              <span id="username-hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+                Use your school username, not a personal email.
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="password" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Password</label>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Case-sensitive</span>
+              </div>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+                <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password" class="w-full min-h-[44px] pl-10 pr-12 py-gutter-sm rounded bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-low/80 border border-light-outline dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 font-body text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/25 dark:focus:ring-dark-primary/25 focus:outline-none">
+                <button id="toggle-password" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-1 inline-flex items-center justify-center w-10 h-10 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button id="submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-gutter-sm w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95 transition-opacity duration-state-change disabled:opacity-60 disabled:pointer-events-none">
+              <span id="submit-label" class="font-label text-label-lg" data-design-text-token="label-lg">Sign in to portal</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <div class="pt-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/50 flex flex-col gap-gutter-md">
+            <div class="rounded bg-light-surface-container-low/80 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/70 dark:border-dark-outline-variant/60 p-gutter-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">help</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Forgot your password or new to the school?</span>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+                  Accounts are issued and reset by your school administrator—self-registration is disabled for student and family safety.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Need a school account?</span>
+              <a href="/signup" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-sm font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline rounded-sm">
+                <span data-design-text-token="label-lg">Request access</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="w-full py-gutter-lg px-gutter-lg text-center">
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+      Nagari School Management Portal · Students, Families &amp; Staff
+    </p>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      themeToggle.addEventListener('click', function () {
+        root.classList.toggle('dark');
+        themeIcon.textContent = root.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+      });
+
+      const form = document.getElementById('login-form');
+      const usernameInput = document.getElementById('username');
+      const passwordInput = document.getElementById('password');
+      const toggleBtn = document.getElementById('toggle-password');
+      const toggleIcon = document.getElementById('toggle-password-icon');
+      const submitBtn = document.getElementById('submit-btn');
+      const submitLabel = document.getElementById('submit-label');
+      const alertBox = document.getElementById('form-alert');
+      const alertTitle = document.getElementById('form-alert-title');
+      const alertBody = document.getElementById('form-alert-body');
+
+      toggleBtn.addEventListener('click', function () {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(isHidden));
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const userVal = usernameInput.value.trim();
+        const passVal = passwordInput.value;
+
+        alertBox.hidden = true;
+
+        if (!userVal || !passVal) {
+          alertTitle.textContent = 'Missing credentials';
+          alertBody.textContent = 'Enter both your school username and password to sign in.';
+          alertBox.hidden = false;
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitLabel.textContent = 'Signing in…';
+
+        setTimeout(function () {
+          submitBtn.disabled = false;
+          submitLabel.textContent = 'Sign in to portal';
+
+          if (userVal.toLowerCase() === 'offline') {
+            alertTitle.textContent = 'Portal unreachable';
+            alertBody.textContent = 'We could not reach the school portal. Check your connection and try again.';
+            alertBox.hidden = false;
+            return;
+          }
+
+          alertTitle.textContent = 'Invalid username or password';
+          alertBody.textContent = 'Those credentials did not match a school account. Check your details and try again.';
+          alertBox.hidden = false;
+        }, 450);
+      });
+    })();
+  </script>
+
+
+
+</body></html>

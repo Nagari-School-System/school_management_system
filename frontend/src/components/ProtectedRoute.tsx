@@ -6,6 +6,6 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: Role[] }) {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
-  if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to="/dashboard" replace />;
+  if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to="/dashboard" replace state={{ accessDenied: true }} />;
   return <Outlet />;
 }

@@ -5,7 +5,7 @@ interface AuthState {
   user: UserSession | null;
   accessToken: string | null;
   refreshToken: string | null;
-  setSession: (user: AuthenticatedUser, accessToken: string, refreshToken: string) => void;
+  setSession: (user: AuthenticatedUser, accessToken: string, refreshToken: string) => boolean;
   setTokens: (accessToken: string, refreshToken?: string) => void;
   logout: () => void;
 }
@@ -45,10 +45,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   refreshToken: storedRefreshToken,
   setSession: (user, accessToken, refreshToken) => {
     const session = toSession(user);
+    const firstSignIn = localStorage.getItem("school_first_signin_complete") !== "true";
+    localStorage.setItem("school_first_signin_complete", "true");
     localStorage.setItem("school_user", JSON.stringify(session));
     localStorage.setItem("school_access_token", accessToken);
     localStorage.setItem("school_refresh_token", refreshToken);
     set({ user: session, accessToken, refreshToken });
+    return firstSignIn;
   },
   setTokens: (accessToken, refreshToken) => {
     localStorage.setItem("school_access_token", accessToken);

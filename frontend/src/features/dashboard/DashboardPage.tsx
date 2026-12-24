@@ -38,46 +38,45 @@ export function DashboardPage() {
     const load = async () => {
       setLoading(true);
       setError(false);
-      try {
-        const noticesPromise = api.get<{ results: Announcement[] }>("/announcements/");
-        if (user?.role !== "STUDENT") {
-          const notices = await noticesPromise;
-          if (!cancelled) setAnnouncements(notices.data.results.slice(0, 3));
-          return;
-        }
-        const profileIdPromise = user.profileId
-          ? Promise.resolve(user.profileId)
-          : api.get<AuthenticatedUser>("/auth/me/").then(({ data }) => data.profile_id);
-        const [profileId, notices, terms, fees, papers] = await Promise.all([
-          profileIdPromise,
-          noticesPromise,
-          api.get<{ results: Term[] }>("/terms/"),
-          api.get<{ results: Invoice[] }>("/finance/invoices/"),
-          api.get<{ results: Paper[] }>("/exams/papers/"),
-        ]);
-        if (!profileId) throw new Error("Student profile is missing");
-        const currentTerm = terms.data.results[0] ?? null;
-        const upcoming = papers.data.results
-          .filter((item) => item.exam_date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()))
-          .sort((a, b) => a.exam_date.localeCompare(b.exam_date))[0] ?? null;
-        const [profile, timetable, plan] = await Promise.all([
-          api.get<StudentOverview>(`/students/${profileId}/portal/`),
-          currentTerm ? api.get<{ results: TimetableEntry[] }>(`/timetable/${currentTerm.id}/`) : Promise.resolve(null),
-          upcoming ? api.get<SeatPlan>(`/scheduling/seating/${upcoming.id}/`) : Promise.resolve(null),
+      let failed = false;
+      const noticesPromise = api.get<{ results: Announcement[] }>("/announcements/");
+      if (user?.role !== "STUDENT") {
+        const notices = await Promise.allSettled([noticesPromise]);
+        if (cancelled) return;
+        if (notices[0].status === "fulfilled") setAnnouncements(notices[0].value.data.results.slice(0, 3)); else failed = true;
+        setError(failed); setLoading(false); return;
+      }
+      const profileIdPromise = user?.profileId ? Promise.resolve(user.profileId) : api.get<AuthenticatedUser>("/auth/me/").then(({ data }) => data.profile_id);
+      const base = await Promise.allSettled([
+        profileIdPromise, noticesPromise, api.get<{ results: Term[] }>("/terms/"),
+        api.get<{ results: Invoice[] }>("/finance/invoices/"), api.get<{ results: Paper[] }>("/exams/papers/"),
+      ]);
+      if (cancelled) return;
+      const [profileIdResult, noticesResult, termsResult, feesResult, papersResult] = base;
+      if (profileIdResult.status === "rejected" || !profileIdResult.value) failed = true;
+      if (noticesResult.status === "fulfilled") setAnnouncements(noticesResult.value.data.results.slice(0, 3)); else failed = true;
+      if (feesResult.status === "fulfilled") setInvoices(feesResult.value.data.results); else failed = true;
+      const currentTerm = termsResult.status === "fulfilled" ? termsResult.value.data.results[0] ?? null : null;
+      setTerm(currentTerm);
+      if (termsResult.status === "rejected") failed = true;
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const upcoming = papersResult.status === "fulfilled" ? papersResult.value.data.results.filter((item) => item.exam_date >= today).sort((a, b) => a.exam_date.localeCompare(b.exam_date))[0] ?? null : null;
+      setPaper(upcoming);
+      if (papersResult.status === "rejected") failed = true;
+      if (profileIdResult.status === "fulfilled" && profileIdResult.value) {
+        const [profileResult, timetableResult] = await Promise.allSettled([
+          api.get<StudentOverview>(`/students/${profileIdResult.value}/portal/`),
+          currentTerm ? api.get<{ results: TimetableEntry[] }>(`/timetable/${currentTerm.id}/`) : Promise.resolve({ data: { results: [] as TimetableEntry[] } }),
         ]);
         if (cancelled) return;
-        setAnnouncements(notices.data.results.slice(0, 3));
-        setOverview(profile.data);
-        setInvoices(fees.data.results);
-        setTerm(currentTerm);
-        setLessons(timetable?.data.results ?? []);
-        setPaper(upcoming);
-        setSeat(plan?.data.halls[0]?.seats[0]?.seat_number ?? null);
-      } catch {
-        if (!cancelled) setError(true);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (profileResult.status === "fulfilled") setOverview(profileResult.value.data); else failed = true;
+        if (timetableResult.status === "fulfilled") setLessons(timetableResult.value.data.results); else failed = true;
+        if (upcoming) {
+          try { const plan = await api.get<SeatPlan>(`/scheduling/seating/${upcoming.id}/`); if (!cancelled) setSeat(plan.data.halls[0]?.seats[0]?.seat_number ?? null); }
+          catch { failed = true; }
+        }
       }
+      if (!cancelled) { setError(failed); setLoading(false); }
     };
     void load();
     return () => { cancelled = true; };

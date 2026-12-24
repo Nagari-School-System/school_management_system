@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -79,10 +80,21 @@ def practice_admin_sets_api(request):
     if not request.user.has_role(*PRACTICE_ADMIN_ROLES):
         return JsonResponse({"error": "You cannot manage the question bank."}, status=403)
     if request.method == "GET":
-        sets = PracticeSet.objects.select_related("subject", "topic", "approved_by").all()
+        sets = PracticeSet.objects.select_related("subject", "topic", "approved_by", "created_by").all()
+        subjects = Subject.objects.order_by("name")
+        topics = LearningTopic.objects.order_by("subject__name", "name")
+        if request.user.has_role("TEACHER"):
+            assigned_subject_ids = SubjectAssignment.objects.filter(
+                teacher=getattr(request.user, "staff_profile", None)
+            ).values_list("subject_id", flat=True)
+            subjects = subjects.filter(id__in=assigned_subject_ids)
+            topics = topics.filter(subject_id__in=assigned_subject_ids)
+            sets = sets.filter(subject_id__in=assigned_subject_ids).filter(
+                Q(status="APPROVED") | Q(created_by=request.user)
+            )
         return JsonResponse({
-            "subjects": [{"id": item.id, "name": item.name} for item in Subject.objects.order_by("name")],
-            "topics": [{"id": item.id, "name": item.name, "subject_id": item.subject_id} for item in LearningTopic.objects.order_by("subject__name", "name")],
+            "subjects": [{"id": item.id, "name": item.name} for item in subjects],
+            "topics": [{"id": item.id, "name": item.name, "subject_id": item.subject_id} for item in topics],
             "sets": [{"id": item.id, "title": item.title, "subject": item.subject.name, "topic": item.topic.name if item.topic_id else None, "kind": item.kind, "status": item.status, "version": item.version, "duration_minutes": item.duration_minutes, "rights_confirmed": item.rights_confirmed, "questions": item.questions.count()} for item in sets],
         })
     payload = _body(request)
@@ -98,7 +110,7 @@ def practice_admin_sets_api(request):
         return JsonResponse({"error": "The topic must belong to the selected subject."}, status=400)
     if request.user.has_role("TEACHER") and not SubjectAssignment.objects.filter(teacher=getattr(request.user, "staff_profile", None), subject=subject).exists():
         return JsonResponse({"error": "Teachers may only create sets for assigned subjects."}, status=403)
-    item = PracticeSet.objects.create(subject=subject, topic=topic, title=str(payload["title"]).strip(), kind=payload["kind"], duration_minutes=payload.get("duration_minutes"), source_reference=str(payload.get("source_reference", "")), rights_confirmed=bool(payload.get("rights_confirmed", False)) if request.user.has_role(*PRACTICE_ADMIN_ROLES[:2]) else False)
+    item = PracticeSet.objects.create(subject=subject, topic=topic, title=str(payload["title"]).strip(), kind=payload["kind"], duration_minutes=payload.get("duration_minutes"), source_reference=str(payload.get("source_reference", "")), rights_confirmed=bool(payload.get("rights_confirmed", False)) if request.user.has_role(*PRACTICE_ADMIN_ROLES[:2]) else False, created_by=request.user)
     return JsonResponse({"id": item.id, "status": item.status}, status=201)
 
 
@@ -114,6 +126,10 @@ def practice_question_api(request, set_id):
         return JsonResponse({"error": "Practice set not found."}, status=404)
     if request.user.has_role("TEACHER") and not SubjectAssignment.objects.filter(teacher=getattr(request.user, "staff_profile", None), subject=practice_set.subject).exists():
         return JsonResponse({"error": "This practice set is outside your assignment."}, status=403)
+    if request.user.has_role("TEACHER") and practice_set.created_by_id != request.user.id:
+        return JsonResponse({"error": "Teachers may only edit their own practice set drafts."}, status=403)
+    if request.user.has_role("TEACHER") and practice_set.status != "DRAFT":
+        return JsonResponse({"error": "Only draft practice sets can be edited."}, status=409)
     payload = _body(request)
     if not isinstance(payload, dict) or not payload.get("prompt") or "answer_key" not in payload:
         return JsonResponse({"error": "prompt and answer_key are required."}, status=400)

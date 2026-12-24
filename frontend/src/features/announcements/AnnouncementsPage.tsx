@@ -1,26 +1,25 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Megaphone } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowUpRight, Megaphone, Send } from "lucide-react";
 import { api } from "../../services/api";
-import type { Announcement } from "../../types";
+import { useAuthStore } from "../../store/auth";
+
+interface Notice { id: number; title: string; body: string; audience: string; published_at?: string; expires_at?: string | null }
+const audienceLabels: Record<string, string> = { ALL: "School community", STAFF: "Staff", STUDENTS: "Students", PARENTS: "Parents" };
 
 export function AnnouncementsPage() {
-  const [items, setItems] = useState<Announcement[]>([]);
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const role = useAuthStore((state) => state.user?.role);
+  const canPublish = role === "SUPER_ADMIN" || role === "PRINCIPAL";
+  const [items, setItems] = useState<Notice[]>([]); const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [audience, setAudience] = useState("ALL"); const [expires, setExpires] = useState(""); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
+  const load = async () => { setError(""); setState("loading"); try { const response = await api.get<{ results: Notice[] }>("/announcements/"); setItems(response.data.results); setState("ready"); } catch { setState("error"); setError("Announcements couldn’t be loaded. Check your connection and try again."); } };
+  useEffect(() => { void load(); }, []);
+  const publish = async (event: FormEvent) => { event.preventDefault(); setBusy(true); setError(""); setSuccess(""); try { await api.post("/announcements/", { title: title.trim(), body: body.trim(), audience, ...(expires ? { expires_at: new Date(expires).toISOString() } : {}) }); setTitle(""); setBody(""); setExpires(""); setSuccess(`Announcement published to ${audienceLabels[audience].toLowerCase()}.`); await load(); } catch (err) { setError((err as { response?: { data?: { error?: string } } }).response?.data?.error ?? "The announcement could not be published."); } finally { setBusy(false); } };
 
-  useEffect(() => {
-    api.get<{ results: Announcement[] }>("/announcements/")
-      .then((response) => { setItems(response.data.results); setState("ready"); })
-      .catch(() => setState("error"));
-  }, []);
-
-  return <section className="feature-page">
-    <div className="page-intro"><span className="eyebrow">Nagari community</span><h2>Announcements</h2><p>Important notices and updates shared with your school community.</p></div>
+  return <section className="feature-page"><div className="page-intro"><span className="eyebrow">Nagari community</span><h2>Announcements</h2><p>Important notices and updates shared with your school community.</p></div>
+    {canPublish && <form className="surface-card announcement-compose" onSubmit={publish}><span className="section-kicker">Leadership publishing</span><h3>Write a school notice</h3><label className="field-label" htmlFor="notice-title">Title</label><input id="notice-title" className="text-input" maxLength={150} required value={title} onChange={(event) => setTitle(event.target.value)} /><label className="field-label" htmlFor="notice-body">Message</label><textarea id="notice-body" className="text-input" rows={4} required value={body} onChange={(event) => setBody(event.target.value)} /><div className="notice-compose-row"><label className="field-label" htmlFor="notice-audience">Audience</label><select id="notice-audience" value={audience} onChange={(event) => setAudience(event.target.value)}><option value="ALL">Everyone</option><option value="STAFF">Staff</option><option value="STUDENTS">Students</option><option value="PARENTS">Parents</option></select><label className="field-label" htmlFor="notice-expires">Expiry (optional)</label><input id="notice-expires" type="datetime-local" value={expires} onChange={(event) => setExpires(event.target.value)} /></div><p className="field-hint">This publishes immediately to: <strong>{audienceLabels[audience]}</strong>. Review the audience before publishing.</p><button className="button button-primary" type="submit" disabled={busy || !title.trim() || !body.trim()}>{busy ? "Publishing…" : <><Send size={16} /> Publish notice</>}</button></form>}
+    {error && <div className="notice-card notice-error" role="alert">{error}{state === "error" && <button className="text-button" onClick={() => void load()}>Retry</button>}</div>}{success && <div className="notice-card notice-success" role="status">{success}</div>}
     {state === "loading" && <div className="surface-card loading-state"><span className="spinner" /> Loading announcements…</div>}
-    {state === "error" && <div className="notice-card notice-error" role="alert">Announcements couldn’t be loaded. Check your connection and try again.</div>}
     {state === "ready" && items.length === 0 && <div className="empty-panel"><Megaphone size={26} /><h3>You’re all caught up</h3><p>New school updates will appear here when they’re published.</p></div>}
-    {state === "ready" && items.length > 0 && <div className="announcement-list">{items.map((item) => <article className="surface-card announcement-card" key={item.id}>
-      <div className="announcement-card-icon"><Megaphone size={18} /></div>
-      <div className="announcement-card-body"><div className="announcement-meta"><span>{item.audience === "ALL" ? "School community" : item.audience.toLowerCase()}</span><ArrowUpRight size={15} /></div><h3>{item.title}</h3><p>{item.body}</p></div>
-    </article>)}</div>}
+    {state === "ready" && items.length > 0 && <div className="announcement-list">{items.map((item) => <article className="surface-card announcement-card" key={item.id}><div className="announcement-card-icon"><Megaphone size={18} /></div><div className="announcement-card-body"><div className="announcement-meta"><span>{audienceLabels[item.audience] ?? item.audience}</span>{item.published_at && <time dateTime={item.published_at}>{new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" }).format(new Date(item.published_at))}</time>}<ArrowUpRight size={15} /></div><h3>{item.title}</h3><p>{item.body}</p>{item.expires_at && <small>Expires {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" }).format(new Date(item.expires_at))}</small>}</div></article>)}</div>}
   </section>;
 }

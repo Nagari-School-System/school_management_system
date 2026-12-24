@@ -14,6 +14,7 @@ const SCHEDULING_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL"];
 export function TimetableView() {
   const role = useAuthStore((state) => state.user?.role);
   const canGenerate = role ? SCHEDULING_ROLES.includes(role) : false;
+  const canFilter = role === "SUPER_ADMIN" || role === "PRINCIPAL" || role === "TEACHER";
 
   const [terms, setTerms] = useState<TermOption[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
@@ -33,11 +34,8 @@ export function TimetableView() {
       setTerms(res.data.results);
       if (res.data.results.length) setTermId(res.data.results[0].id);
     }).catch(() => setError("Could not load terms."));
-    api.get<{ results: ClassOption[] }>("/classes/").then((res) => {
-      setClasses(res.data.results);
-      if (res.data.results.length) setClassId(res.data.results[0].id);
-    }).catch(() => {});
-  }, []);
+    if (canFilter) api.get<{ results: ClassOption[] }>("/classes/").then((res) => setClasses(res.data.results)).catch(() => setError("Could not load classes."));
+  }, [canFilter]);
 
   const loadTimetable = (currentTermId: number, currentClassId: number | "") => {
     setLoading(true);
@@ -90,7 +88,7 @@ export function TimetableView() {
   return <div className="scheduling-panel">
     <div className="scheduling-controls">
       <label>Term<select value={termId ?? ""} onChange={(e) => setTermId(Number(e.target.value))}>{terms.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.session}</option>)}</select></label>
-      <label>Class<select value={classId} onChange={(e) => setClassId(e.target.value ? Number(e.target.value) : "")}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      {canFilter && <label>Class<select value={classId} onChange={(e) => setClassId(e.target.value ? Number(e.target.value) : "")}><option value="">All assigned classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {canGenerate && <><label>Teacher<select value={teacherFilter} onChange={(e) => setTeacherFilter(e.target.value)}><option value="">All teachers</option>{teachers.map(([id, teacher]) => <option key={id} value={id}>{teacher}</option>)}</select></label><label>Hall<select value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}><option value="">All halls</option>{rooms.map(([id, room]) => <option key={id} value={id}>{room}</option>)}</select></label></>}
       <button type="button" className="icon-button" aria-label="Refresh timetable" onClick={() => termId && loadTimetable(termId, classId)}><RefreshCcw size={16} /></button>
       {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Generating…" : "Generate timetable"}</button>}

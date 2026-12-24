@@ -26,9 +26,9 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const response = await api.post<TokenPair>("/token/", { username: username.trim(), password });
-      setSession(response.data.user, response.data.access, response.data.refresh);
+      const firstSignIn = setSession(response.data.user, response.data.access, response.data.refresh);
       const returnPath = destination?.pathname?.startsWith("/") ? `${destination.pathname}${destination.search ?? ""}` : "/dashboard";
-      navigate(returnPath, { replace: true });
+      navigate(returnPath, { replace: true, state: firstSignIn ? { firstSignIn: true } : null });
     } catch (err) {
       const status = (err as AxiosError<ApiError>).response?.status;
       setError(status === 401 ? "That username or password doesn’t look right. Try again." : "We couldn’t reach the school portal. Check your connection and try again.");
