@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 import { api } from "../../services/api";
+import { PageLoading } from "../../components/PageLoading";
 
 interface RosterEntry { student_id: number; name: string; admission_number: string; score: number | null }
 interface AssessmentMeta { id: number; title: string; subject: string; class_name: string; max_score: number }
@@ -61,8 +62,8 @@ export function GradeEntryGrid({ assessmentId }: { assessmentId: number }) {
     {saved && <div className="notice-card notice-success" role="status"><CheckCircle2 size={17} />Scores saved successfully.</div>}
     {hasInvalidScores && <p className="field-hint field-hint-error">Scores must be between 0 and {maxScore}.</p>}
     <p className="field-hint">Leave a cell blank to keep it unchanged. Scores are only saved when you choose Save.</p>
-    {isLoading && <div className="loading-state"><Loader2 size={18} className="spin" /> Loading roster…</div>}
-    {isError && <div className="notice-card notice-error" role="alert">The class roster couldn’t be loaded. Try refreshing the page.</div>}
+    {isLoading && <PageLoading label="Loading the assessment roster" variant="table" rows={6} />}
+    {isError && <div className="notice-card notice-error" role="alert">The class roster couldn’t be loaded. <button className="text-button" type="button" onClick={() => void queryClient.invalidateQueries({ queryKey: ["academics", "roster", assessmentId] })}>Retry</button></div>}
     {data && <div className="table-scroll"><table className="data-table"><thead><tr><th>Student</th><th>Admission number</th><th className="score-heading">Score / {maxScore}</th></tr></thead><tbody>
       {data.roster.map((row) => {
         const invalid = invalidRow(row);

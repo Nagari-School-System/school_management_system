@@ -1,0 +1,119 @@
+.ng-signin {
+  --ng-paper: #f6f9f8;
+  --ng-surface: #fff;
+  --ng-wash: #dcefe9;
+  --ng-text: #142622;
+  --ng-subtle: #455e57;
+  --ng-action: #104638;
+  --ng-hover: #1a5c49;
+  --ng-edge: #73867f;
+  --ng-focus: #1655b0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+  color: var(--ng-text);
+  background: var(--ng-surface);
+  font: 400 1rem/1.45 "Source Sans 3", "Segoe UI", sans-serif;
+}
+.ng-campus {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding-top: clamp(2rem, 5vw, 5rem);
+  color: var(--ng-action);
+  background: var(--ng-wash);
+}
+.ng-wordmark,
+.ng-intro { margin-inline: clamp(2rem, 5vw, 5rem); }
+.ng-wordmark {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font: 650 2rem/1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.ng-wordmark img { object-fit: contain; }
+.ng-intro { padding-block: 3rem 1rem; }
+.ng-motto,
+.ng-signin h1 {
+  margin: 0;
+  font: 550 clamp(3rem, 5vw, 6rem)/1.07 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.ng-intro p {
+  max-width: 23em;
+  margin: 1.5rem 0 0;
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+}
+.ng-courtyard { display: block; width: 100%; height: auto; }
+.ng-signin form {
+  display: grid;
+  width: min(27rem, 80%);
+  gap: 1.5rem;
+  align-content: center;
+  margin: auto;
+  padding-block: 3rem max(2rem, env(safe-area-inset-bottom));
+}
+.ng-signin h1 { font-size: clamp(2.25rem, 4vw, 3rem); }
+.ng-signin form > p { margin: -1rem 0 .5rem; color: var(--ng-subtle); font-size: 1.125rem; }
+.ng-field label { display: block; margin-bottom: .5rem; font-weight: 600; }
+.ng-field > div { position: relative; }
+.ng-field input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--ng-edge);
+  border-radius: 6px;
+  color: var(--ng-text);
+  background: white;
+  font: inherit;
+}
+.ng-field input:hover { border-color: var(--ng-action); }
+.ng-field input:focus-visible,
+.ng-signin button:focus-visible,
+.ng-signin a:focus-visible { outline: 3px solid var(--ng-focus); outline-offset: 2px; }
+.ng-field input:not(:last-child) { padding-right: 3.25rem; }
+.ng-field button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  color: var(--ng-subtle);
+  background: transparent;
+}
+.ng-field button:hover { background: var(--ng-wash); }
+.ng-action {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: .75rem 1.5rem;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: var(--ng-action);
+  font-size: 1.125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ng-action:hover { background: var(--ng-hover); }
+.ng-action:disabled { background: var(--ng-subtle); cursor: progress; }
+.ng-message { padding: 1rem; border-radius: 6px; color: #922042; background: #fff0f5; }
+.ng-support { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.ng-support a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ng-action); font-weight: 600; text-underline-offset: 4px; }
+@media (max-width: 48rem) {
+  .ng-signin { display: block; }
+  .ng-campus { position: relative; min-height: 7rem; justify-content: center; padding: 0; }
+  .ng-wordmark { gap: .5rem; margin-left: 6%; font-size: 1.625rem; }
+  .ng-wordmark img { width: 32px; }
+  .ng-intro { display: none; }
+  .ng-courtyard { position: absolute; right: -3%; bottom: 0; width: min(55%, 16rem); }
+  .ng-signin form { width: min(27rem, 88%); gap: 1.25rem; padding-block: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ng-signin * { transition: none !important; animation: none !important; } }

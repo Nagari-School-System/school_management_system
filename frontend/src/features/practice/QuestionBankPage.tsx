@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, CheckCircle2, Plus, RefreshCw } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuthStore } from "../../store/auth";
+import { PageLoading } from "../../components/PageLoading";
 
 interface Subject { id: number; name: string }
 interface Topic { id: number; name: string; subject_id: number }
@@ -13,11 +14,12 @@ export function QuestionBankPage() {
   const role = useAuthStore((state) => state.user?.role);
   const isApprover = role === "SUPER_ADMIN" || role === "PRINCIPAL";
   const [data, setData] = useState<BankData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState(""); const [subjectId, setSubjectId] = useState(""); const [topicId, setTopicId] = useState("");
   const [kind, setKind] = useState("PRACTICE"); const [duration, setDuration] = useState(""); const [source, setSource] = useState(""); const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [selectedSet, setSelectedSet] = useState<number | null>(null); const [prompt, setPrompt] = useState(""); const [options, setOptions] = useState(""); const [answerKey, setAnswerKey] = useState(""); const [explanation, setExplanation] = useState(""); const [points, setPoints] = useState("1"); const [licensed, setLicensed] = useState(false);
   const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [busy, setBusy] = useState(false);
-  const load = async () => { setError(""); try { const response = await api.get<BankData>("/practice/admin/sets/"); setData(response.data); setSubjectId((old) => old || String(response.data.subjects[0]?.id ?? "")); setSelectedSet((old) => old && response.data.sets.some((item) => item.id === old && item.status !== "APPROVED") ? old : response.data.sets.find((item) => item.status !== "APPROVED")?.id ?? null); } catch (err) { setError(message(err, "Question bank records could not be loaded.")); } };
+  const load = async () => { setLoading(true); setError(""); try { const response = await api.get<BankData>("/practice/admin/sets/"); setData(response.data); setSubjectId((old) => old || String(response.data.subjects[0]?.id ?? "")); setSelectedSet((old) => old && response.data.sets.some((item) => item.id === old && item.status !== "APPROVED") ? old : response.data.sets.find((item) => item.status !== "APPROVED")?.id ?? null); } catch (err) { setError(message(err, "Question bank records could not be loaded.")); } finally { setLoading(false); } };
   useEffect(() => { void load(); }, []);
   const visibleTopics = useMemo(() => data?.topics.filter((item) => String(item.subject_id) === subjectId) ?? [], [data, subjectId]);
   const createSet = async () => {
@@ -30,8 +32,8 @@ export function QuestionBankPage() {
   const addQuestion = async () => {
     if (!selectedSet || !prompt.trim() || !answerKey.trim()) { setError("Choose a set and enter the question and answer key."); return; }
     const parsedOptions = options.split("\n").map((item) => item.trim()).filter(Boolean);
-    setBusy(true); setError(""); setSuccess("");
     if (!Number.isInteger(Number(points)) || Number(points) < 1) { setError("Points must be a whole number greater than zero."); return; }
+    setBusy(true); setError(""); setSuccess("");
     try { await api.post(`/practice/admin/sets/${selectedSet}/questions/`, { prompt: prompt.trim(), answer_key: answerKey.trim(), options: parsedOptions, explanation: explanation.trim(), points: Number(points), licensed }); setPrompt(""); setOptions(""); setAnswerKey(""); setExplanation(""); setPoints("1"); setLicensed(false); setSuccess("Question saved to the selected draft."); await load(); }
     catch (err) { setError(message(err, "The question could not be saved.")); } finally { setBusy(false); }
   };
@@ -41,6 +43,9 @@ export function QuestionBankPage() {
     <div className="page-intro"><span className="eyebrow">Academic content control</span><h2>Question bank</h2><p>Create versioned learning sets, add sourced questions, and approve only licensed content for student use.</p></div>
     {error && <div className="notice-card notice-error" role="alert">{error} <button className="text-button" onClick={() => void load()}><RefreshCw size={14} /> Retry</button></div>}
     {success && <div className="notice-card notice-success" role="status"><CheckCircle2 size={16} />{success}</div>}
+    {loading && !data && <PageLoading label="Loading question bank" variant="detail" rows={5} />}
+    {!loading && !data && <div className="empty-panel"><BookOpenCheck size={26} /><h3>Question bank unavailable</h3><p>Retry to load assigned subjects and draft sets.</p><button className="button button-secondary" type="button" onClick={() => void load()}>Retry</button></div>}
+    {data && <>
     <div className="operations-grid">
       <section className="surface-card operations-card"><BookOpenCheck size={20} /><span className="section-kicker">New set</span><h3>Prepare an approval candidate</h3>
         <label className="field-label" htmlFor="set-title">Set title</label><input id="set-title" className="text-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Set title" />
@@ -64,5 +69,6 @@ export function QuestionBankPage() {
       </section>
     </div>
     <div className="surface-card table-wrap"><table><thead><tr><th>Set</th><th>Status</th><th>Questions</th><th>Rights</th><th>Action</th></tr></thead><tbody>{data?.sets.map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.subject}{item.topic ? ` · ${item.topic}` : ""} · {item.kind} · v{item.version}{item.duration_minutes ? ` · ${item.duration_minutes} min` : ""}</small></td><td>{item.status}</td><td>{item.questions}</td><td>{item.rights_confirmed ? "Confirmed" : "Pending"}</td><td>{item.status === "APPROVED" ? <CheckCircle2 size={16} aria-label="Approved" /> : isApprover ? <button className="button button-secondary" type="button" disabled={busy} onClick={() => void approve(item.id)}>Approve</button> : <span>Awaiting administrator approval</span>}</td></tr>)}{data && !data.sets.length && <tr><td colSpan={5}>No practice sets yet.</td></tr>}</tbody></table></div>
+    </>}
   </section>;
 }

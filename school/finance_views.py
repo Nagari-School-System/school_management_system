@@ -30,9 +30,9 @@ def invoices_api(request):
         return JsonResponse({"error": "You cannot view invoices."}, status=403)
 
     results = []
-    for invoice in invoices.select_related("term").annotate(paid_amount=Sum("payments__amount")):
+    for invoice in invoices.select_related("term", "student__user", "student__school_class").annotate(paid_amount=Sum("payments__amount")):
         paid_amount = invoice.paid_amount or Decimal("0")
-        results.append({
+        row = {
             "id": invoice.id,
             "number": invoice.number,
             "term": str(invoice.term),
@@ -41,6 +41,10 @@ def invoices_api(request):
             "paid": str(paid_amount),
             "balance": str(invoice.total - paid_amount),
             "due_date": invoice.due_date.isoformat() if invoice.due_date else None,
-        })
+        }
+        if request.user.has_role(*FINANCE_ROLES):
+            row["student"] = invoice.student.user.get_full_name() or invoice.student.user.username
+            row["class_name"] = str(invoice.student.school_class) if invoice.student.school_class_id else "Class not assigned"
+        results.append(row)
 
     return JsonResponse({"results": results})

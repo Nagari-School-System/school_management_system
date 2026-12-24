@@ -3,8 +3,9 @@ import { Bell, BookOpen, CalendarDays, Check, ChevronRight, CreditCard, External
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabels } from "../config/roles";
 import { api } from "../services/api";
-import { useAuthStore } from "../store/auth";
+import { tutorialStorageKey, useAuthStore } from "../store/auth";
 import type { Role } from "../types";
+import { ThemeToggle } from "../components/ThemeToggle";
 
 interface NotificationItem { id: number; title: string; body: string; created_at: string; read: boolean }
 const pageEffects: Record<string, string> = {
@@ -27,6 +28,7 @@ const links: { to: string; label: string; icon: typeof LayoutDashboard; roles: R
   { to: "/parent-portal", label: "Family portal", icon: Users, roles: ["PARENT"] },
   { to: "/operations", label: "Operations", icon: ShieldCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "HR"] },
 ];
+const studentMobileLinks = links.filter((item) => ["/dashboard", "/my-records", "/practice", "/scheduling"].includes(item.to));
 
 export function AppLayout() {
   const { user, logout } = useAuthStore();
@@ -55,7 +57,7 @@ export function AppLayout() {
     if (state?.firstSignIn && user) {
       setFirstEntry(true);
       window.setTimeout(() => setFirstEntry(false), 1050);
-      const key = `nagari_tutorial_complete_${user.role.toLowerCase()}`;
+      const key = tutorialStorageKey(user);
       if (localStorage.getItem(key) !== "true") setTutorialStep(0);
       window.history.replaceState({}, document.title);
     }
@@ -66,7 +68,7 @@ export function AppLayout() {
     dialog?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        localStorage.setItem(`nagari_tutorial_complete_${user.role.toLowerCase()}`, "true");
+        localStorage.setItem(tutorialStorageKey(user), "true");
         setTutorialStep(null);
         return;
       }
@@ -110,8 +112,9 @@ export function AppLayout() {
     <a className="skip-link" href="#page-content">Skip to content</a>
     {mobileNavOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
     <aside className={mobileNavOpen ? "sidebar sidebar-open" : "sidebar"} aria-label="Main navigation">
-      <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-copy"><strong>Nagari</strong><small>{user?.role === "STUDENT" ? "Student journal" : "School portal"}</small></span></NavLink>
+      <NavLink className="brand" to="/dashboard" aria-label="Nagari home"><span className="brand-mark" aria-hidden="true">N</span><span className="brand-copy"><strong>Nagari</strong><small>{user?.role === "STUDENT" ? "Student journal" : "School portal"}</small></span></NavLink>
       <div className="nav-section-label">Navigation</div>
+      <button type="button" className="tutorial-revisit" onClick={() => setTutorialStep(0)}><GraduationCap size={17} /><span>Role guide</span><span className="tutorial-revisit-hint">3 steps</span></button>
       <nav className="sidebar-nav">{visibleLinks.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-bottom">{user?.role === "SUPER_ADMIN" && <a className="admin-console-link" href={adminUrl} target="_blank" rel="noreferrer">Admin console <ExternalLink size={15} /></a>}<div className="sidebar-footer"><span className="avatar">{displayName.trim().charAt(0).toUpperCase()}</span><span className="user-meta"><strong>{displayName}</strong><small>{user ? roleLabels[user.role] : ""}</small></span><button className="icon-button logout-button" aria-label="Log out" title="Log out" onClick={signOut}><LogOut size={17} /></button></div></div>
     </aside>
@@ -119,51 +122,52 @@ export function AppLayout() {
     <main className="main-content">
       <header className="topbar">
         <div className="topbar-title"><button type="button" className="mobile-menu-button icon-button" aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? <X size={20} /> : <Menu size={20} />}</button><h1>{user?.role === "STUDENT" ? "Student portal" : pageTitle}</h1></div>
-        <div className="topbar-actions"><span className="topbar-identity">{displayName}<span>{user ? roleLabels[user.role] : ""}</span></span><div className="notification-wrap"><button className="icon-button notification-button" aria-label={unreadCount ? `${unreadCount} unread notifications` : "Notifications"} aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={19} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}</button>{notificationsOpen && <div className="notification-panel" role="region" aria-label="Notifications"><div className="notification-heading"><strong>Notifications</strong><button type="button" className="panel-close" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><X size={16} /></button></div>{notifications.length === 0 ? <p className="quiet-state">Youâ€™re all caught up.</p> : notifications.map((item) => <button key={item.id} type="button" className={item.read ? "notification-item read" : "notification-item"} onClick={() => markRead(item)}><b>{item.title}</b><span>{item.body}</span><small>{new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.created_at))}</small></button>)}</div>}</div></div>
+        <div className="topbar-actions"><span className="topbar-identity">{displayName}<span>{user ? roleLabels[user.role] : ""}</span></span><ThemeToggle /><div className="notification-wrap"><button className="icon-button notification-button" aria-label={unreadCount ? `${unreadCount} unread notifications` : "Notifications"} aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={19} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}</button>{notificationsOpen && <div className="notification-panel" role="region" aria-label="Notifications"><div className="notification-heading"><strong>Notifications</strong><button type="button" className="panel-close" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><X size={16} /></button></div>{notifications.length === 0 ? <p className="quiet-state">Youâ€™re all caught up.</p> : notifications.map((item) => <button key={item.id} type="button" className={item.read ? "notification-item read" : "notification-item"} onClick={() => markRead(item)}><b>{item.title}</b><span>{item.body}</span><small>{new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.created_at))}</small></button>)}</div>}</div></div>
       </header>
       <div className="page-content" id="page-content">
         {notice && <div className="notice-card notice-error permission-notice" role="status"><ShieldCheck size={17} />{notice}<button className="panel-close" aria-label="Dismiss permission notice" onClick={() => setNotice("")}><X size={16} /></button></div>}
         <div key={location.pathname} className={firstEntry ? "route-transition first-signin-shatter" : `route-transition ${pageEffects[location.pathname] ?? "effect-dashboard"}`}><Outlet /></div>
       </div>
     </main>
-    {tutorialStep !== null && user && <div className="tutorial-backdrop" role="presentation"><section id="role-tutorial-dialog" className="tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-description" tabIndex={-1}><div className="tutorial-topline"><span><GraduationCap size={17} /> Your {roleLabels[user.role].toLowerCase()} walkthrough</span><button type="button" className="panel-close" aria-label="Close tutorial" onClick={() => { localStorage.setItem(`nagari_tutorial_complete_${user.role.toLowerCase()}`, "true"); setTutorialStep(null); }}><X size={18} /></button></div><div className="tutorial-progress" aria-label={`Step ${tutorialStep + 1} of 3`}><span style={{ width: `${((tutorialStep + 1) / 3) * 100}%` }} /></div><span className="eyebrow">STEP {tutorialStep + 1} OF 3</span><h2 id="tutorial-title">{tutorialCopy[user.role][tutorialStep].title}</h2><p id="tutorial-description">{tutorialCopy[user.role][tutorialStep].body}</p><div className="tutorial-next"><span>{tutorialStep + 1} / 3</span><button className="button button-primary" type="button" onClick={() => { if (tutorialStep === 2) { localStorage.setItem(`nagari_tutorial_complete_${user.role.toLowerCase()}`, "true"); setTutorialStep(null); } else setTutorialStep((step) => (step ?? 0) + 1); }}>{tutorialStep === 2 ? <><Check size={16} /> Finish</> : <>Next <ChevronRight size={16} /></>}</button></div></section></div>}
+    {user?.role === "STUDENT" && <nav className="student-mobile-nav" aria-label="Student shortcuts">{studentMobileLinks.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => isActive ? "student-mobile-link active" : "student-mobile-link"}><Icon size={18} /><span>{to === "/dashboard" ? "Overview" : to === "/scheduling" ? "Schedule" : label}</span></NavLink>)}</nav>}
+    {tutorialStep !== null && user && <div className="tutorial-backdrop" role="presentation"><section id="role-tutorial-dialog" className="tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-description" tabIndex={-1}><div className="tutorial-topline"><span><GraduationCap size={17} /> Your {roleLabels[user.role].toLowerCase()} walkthrough</span><button type="button" className="panel-close" aria-label="Close tutorial" onClick={() => { localStorage.setItem(tutorialStorageKey(user), "true"); setTutorialStep(null); }}><X size={18} /></button></div><div className="tutorial-progress" aria-label={`Step ${tutorialStep + 1} of 3`}><span style={{ width: `${((tutorialStep + 1) / 3) * 100}%` }} /></div><span className="eyebrow">STEP {tutorialStep + 1} OF 3</span><h2 id="tutorial-title">{tutorialCopy[user.role][tutorialStep].title}</h2><p id="tutorial-description">{tutorialCopy[user.role][tutorialStep].body}</p><div className="tutorial-next"><span>{tutorialStep + 1} / 3</span><button className="button button-primary" type="button" onClick={() => { if (tutorialStep === 2) { localStorage.setItem(tutorialStorageKey(user), "true"); setTutorialStep(null); } else setTutorialStep((step) => (step ?? 0) + 1); }}>{tutorialStep === 2 ? <><Check size={16} /> Finish</> : <>Next <ChevronRight size={16} /></>}</button></div></section></div>}
   </div>;
 }
 
 const tutorialCopy: Record<Role, { title: string; body: string }[]> = {
   STUDENT: [
-    { title: "Start with today", body: "Your overview brings together todayâ€™s timetable, next exam, fee balance, attendance and the latest school notices." },
-    { title: "Keep your own record close", body: "My records shows your attendance, released results, library loans and transport details. Practice answers stay private until you submit." },
-    { title: "Find the week ahead", body: "Use Schedule & exams for your weekly lessons and published exam information. Your records are limited to your own account." },
+    { title: "Start with today", body: "Overview brings together today’s lessons, your next exam, fee balance, attendance and the latest school notices." },
+    { title: "Your records and practice", body: "My records shows your attendance, published results, library loans and transport details. Practice keeps answer keys hidden until you submit." },
+    { title: "Plan the week", body: "Schedule & exams shows your weekly lessons and published exam details. Fees lists your invoices, and Announcements has school updates." },
   ],
   PARENT: [
     { title: "Choose a linked child", body: "Family portal lists children currently linked to your account. Select one child to view their school information." },
-    { title: "Review released information", body: "You can check attendance, published results, invoices, library loans, transport and calendar items for the selected child." },
-    { title: "Stay current", body: "Use Announcements and Schedule & exams for school updates and calendar details. If a child link is revoked, access is removed." },
+    { title: "Review their school day", body: "For the selected child, check attendance, published results, invoices, library loans, transport and calendar items. Only linked children appear here." },
+    { title: "Stay current", body: "Use Announcements and Schedule & exams for school updates and timetable details. If a child link is revoked, their access is removed." },
   ],
   TEACHER: [
-    { title: "Take attendance", body: "Use Attendance scanner for arrivals and Attendance review to reconcile records and add absence notes." },
-    { title: "Enter class scores", body: "Academics lists assessments for your assigned subjects and classes. Check score limits before saving a batch." },
-    { title: "Prepare learning material", body: "Question bank is limited to your assigned subjects. An academic administrator approves sets after rights and question licenses are confirmed." },
+    { title: "Take and review attendance", body: "Use Attendance scanner for arrivals and Attendance review to reconcile records and add absence notes. Offline scans stay pending until synced." },
+    { title: "Enter grades and lesson notes", body: "Academics lists assessments for your assigned classes and subjects. Check score limits; drafts remain staff-only until approved and published." },
+    { title: "Prepare learning material", body: "Question bank is limited to your assigned subjects. Admin approval requires confirmed rights and licensed questions. Schedule and Announcements keep you up to date." },
   ],
   PRINCIPAL: [
-    { title: "Review school activity", body: "Overview collects notices and shortcuts to the areas available to your leadership role." },
-    { title: "Review academic work", body: "Academics supports assessment review and controlled publication. Published results become visible in student and family views." },
-    { title: "Coordinate operations", body: "Use Operations for staff and school resources, Schedule & exams for timetable work, and Announcements for school notices." },
+    { title: "Review school activity", body: "Overview brings together notices and shortcuts. Attendance and Fees help you review school-wide activity and balances." },
+    { title: "Review and publish academics", body: "Academics supports assessment oversight, lesson-note approval and report-card publication. Students and families see results after publication." },
+    { title: "Coordinate the school", body: "Use Schedule & exams for timetable work, Operations for staff and resources, Question bank for approved practice, and Announcements for notices." },
   ],
   SUPER_ADMIN: [
     { title: "Start from the overview", body: "The dashboard provides role-specific shortcuts. The Django admin console remains available for system administration." },
-    { title: "Review portal workflows", body: "Attendance, academics, finance, scheduling and family views use the portal routes and retain their server-side permission checks." },
-    { title: "Manage learning and operations", body: "Question bank approval requires confirmed rights and licensed questions. Operations summaries keep sensitive record details protected." },
+    { title: "Review portal workflows", body: "Attendance, Academics, Fees, Schedule & exams and family views support day-to-day school work while server permissions still control access." },
+    { title: "Manage learning and operations", body: "Question bank approval requires confirmed rights and licensed questions. Operations keeps sensitive details in protected views; Admin console opens Django admin." },
   ],
   ACCOUNTANT: [
     { title: "Review fee records", body: "Fees & invoices shows balances, payments recorded by the school and invoice status. It does not collect an online payment." },
-    { title: "Support attendance", body: "Use the scanner to record arrivals and the review page to add or correct attendance notes where authorized." },
-    { title: "Follow school updates", body: "Announcements shows notices available to your account. The overview provides shortcuts to fees and school notices." },
+    { title: "Support attendance", body: "Use Attendance scanner to record arrivals and Attendance review to filter records or add notes where authorized." },
+    { title: "Follow school updates", body: "Overview provides shortcuts to your work. Announcements shows notices available to your account." },
   ],
   HR: [
     { title: "Record arrivals", body: "Use Attendance scanner to verify arrival tokens. Offline scans are queued until the server confirms synchronization." },
     { title: "Reconcile records", body: "Attendance review lets authorized staff filter records and save corrections with notes." },
-    { title: "Review operations", body: "Operations summarizes leave, inventory and library activity. Sensitive record details stay in protected views." },
+    { title: "Review operations", body: "Operations covers leave, performance, inventory, library and transport activity. Sensitive medical and disciplinary details stay in protected views." },
   ],
 };

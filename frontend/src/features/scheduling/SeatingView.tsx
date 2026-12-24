@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AxiosError } from "axios";
 import { Armchair, Sparkles } from "lucide-react";
 import { api } from "../../services/api";
+import { PageLoading } from "../../components/PageLoading";
 import { useAuthStore } from "../../store/auth";
 import type { ApiError, GenerateSeatingResult, Role, SeatingPlan } from "../../types";
 
@@ -29,15 +30,20 @@ export function SeatingView() {
   const [plan, setPlan] = useState<SeatingPlan | null>(null);
   const [summary, setSummary] = useState<GenerateSeatingResult | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const selectedPaper = papers.find((paper) => paper.id === paperId);
 
-  useEffect(() => {
-    api.get<{ results: PaperOption[] }>("/exams/papers/").then((res) => {
+  const loadPapers = async () => {
+    setLoading(true); setError("");
+    try {
+      const res = await api.get<{ results: PaperOption[] }>("/exams/papers/");
       setPapers(res.data.results);
       if (res.data.results.length) setPaperId(res.data.results[0].id);
-    }).catch(() => setError("Could not load exam papers."));
-  }, []);
+      else setLoading(false);
+    } catch { setError("Could not load exam papers."); setLoading(false); }
+  };
+  useEffect(() => { void loadPapers(); }, []);
 
   const loadPlan = (currentPaperId: number) => {
     setLoading(true);
@@ -75,10 +81,20 @@ export function SeatingView() {
       {canGenerate && <button type="button" className="button button-primary" onClick={generate} disabled={generating}><Sparkles size={16} /> {generating ? "Seating…" : "Generate seating"}</button>}
     </div>
 
-    {error && <div className="notice-card notice-error" role="alert">{error}</div>}
+    {selectedPaper && <section className="exam-bento-overview" aria-label="Selected exam details">
+      <header><span className="section-kicker">Selected exam</span><h3>{selectedPaper.examination}</h3></header>
+      <div className="exam-bento-metrics">
+        <article className="exam-bento-feature"><span>Paper</span><strong>{selectedPaper.subject}</strong></article>
+        <article><span>Date</span><strong>{selectedPaper.exam_date}</strong></article>
+        <article><span>Room / hall</span><strong>{selectedPaper.room || "To be assigned"}</strong></article>
+        <article><span>Candidates</span><strong>{selectedPaper.candidate_count}</strong></article>
+      </div>
+    </section>}
+
+    {error && <div className="notice-card notice-error" role="alert">{error} <button className="text-button" type="button" onClick={() => paperId && plan ? void loadPlan(paperId) : void loadPapers()}>Retry</button></div>}
     {summary && <div className="notice-card notice-success" role="status">Seated {summary.seated} candidate(s) across {summary.rooms_used} hall(s).{summary.unresolved_adjacencies > 0 ? ` ${summary.unresolved_adjacencies} pair(s) of same-class neighbours were unavoidable.` : " No two same-class candidates ended up beside or behind each other."}</div>}
 
-    {loading ? <p className="muted">Loading seating plan…</p> : !plan || plan.halls.length === 0 ? (
+    {loading ? <PageLoading label="Loading exam seating plan" variant="detail" rows={3} /> : !plan || plan.halls.length === 0 ? (
       <div className="empty-panel"><Armchair size={28} /><h3>No seating plan yet</h3><p>{canGenerate ? "Generate a seating plan to place registered candidates in the available halls." : "An administrator will publish the seating plan here."}</p></div>
     ) : (
       <div className="seating-halls">{plan.halls.map((hall) => {

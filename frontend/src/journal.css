@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=PT+Sans:wght@400;700&family=Spline+Sans+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Source+Code+Pro:wght@400;500;600&display=swap");
 
 .journal-shell, .editorial-auth, .access-page {
   --page: #f7f6f0;
@@ -197,3 +197,131 @@ html, body { background: var(--page); }
   .editorial-auth .auth-panel h2 { font-size: 31px; }
   .access-page .access-content h1 { font-size: 43px; }
 }
+
+/* Student shell follows the Stitch desktop sidebar and mobile app bar. */
+.journal-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--page);
+  font-family: "Lato", sans-serif;
+}
+.journal-shell .sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  width: 260px;
+  height: 100vh;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 22px 16px 18px;
+  color: #d7e9df;
+  background: #0b3528;
+}
+.journal-shell .brand {
+  min-height: 58px;
+  gap: 10px;
+  color: #fff;
+}
+.journal-shell .brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  color: #0b3528;
+  background: #f8f8f2;
+  font-family: "Crimson Pro", serif;
+}
+.journal-shell .brand-copy strong { color: #fff; font-family: "Crimson Pro", serif; font-size: 25px; }
+.journal-shell .brand-copy small { display: block; margin-top: 0; color: #c2d7ca; font-size: 11px; letter-spacing: .02em; text-transform: none; }
+.journal-shell .nav-section-label { display: block; margin: 28px 10px 9px; color: #b7d1c2; }
+.journal-shell .sidebar-nav { display: grid; grid-column: auto; gap: 5px; overflow: visible; border: 0; white-space: normal; }
+.journal-shell .nav-item { min-height: 44px; justify-content: flex-start; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; color: #d0e1d7; font-size: 13px; }
+.journal-shell .nav-item svg { display: block; flex: 0 0 auto; color: #a8cbb7; }
+.journal-shell .nav-item.active { color: #fff; border-color: #ffffff20; background: #ffffff12; box-shadow: inset 3px 0 #b9ecd3; }
+.journal-shell .nav-item.active svg { color: #b9ecd3; }
+.journal-shell .sidebar-bottom { grid-column: auto; grid-row: auto; align-self: stretch; justify-self: auto; margin-top: auto; }
+.journal-shell .sidebar-footer { gap: 9px; padding: 14px 2px 0; border-top: 1px solid #ffffff20; }
+.journal-shell .user-meta { display: block; }
+.journal-shell .user-meta strong { color: #fff; }
+.journal-shell .user-meta small { color: #bdd2c5; }
+.journal-shell .logout-button { color: #d6e8dd; }
+.journal-shell .main-content { min-width: 0; margin-left: 260px; }
+.journal-shell .topbar { position: sticky; top: 0; z-index: 20; min-height: 76px; padding: 12px clamp(22px, 3vw, 42px); border-bottom: 1px solid var(--line); color: var(--ink); background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(12px); }
+.journal-shell .topbar h1 { color: var(--ink); font-family: "Lato", sans-serif; font-size: 17px; letter-spacing: -.01em; text-transform: none; }
+.journal-shell .topbar-identity { display: inline-flex; flex-direction: column; color: var(--ink); font-size: 12px; font-weight: 700; }
+.journal-shell .topbar-identity span { color: var(--muted); font-size: 11px; font-weight: 400; }
+.journal-shell .notification-button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); background: var(--surface); }
+.journal-shell .notification-count { border-color: var(--page); }
+.journal-shell .mobile-menu-button { display: none; }
+.student-mobile-nav { display: none; }
+.journal-shell .page-content { width: min(100%, 1450px); padding: 28px clamp(24px, 2.5vw, 38px) 60px; }
+.journal-shell .editorial-dashboard { gap: 0; }
+.journal-shell .editorial-heading { margin-bottom: 16px; padding-bottom: 15px; }
+.journal-shell .editorial-heading h2 { font-size: clamp(32px, 3vw, 42px); }
+.journal-shell .term-strip { min-height: 0; margin-bottom: 18px; border-left: 1px solid var(--line); border-radius: 10px; }
+.journal-next-up { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 24px; padding: 21px 24px; border: 1px solid #d0dfd5; border-radius: 14px; color: white; background: #0b3528; }
+.journal-next-copy { min-width: 0; }
+.journal-next-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid #ffffff36; border-radius: 999px; color: #e5f5eb; font-size: 11px; font-weight: 700; }
+.journal-next-badge::before { width: 8px; height: 8px; border-radius: 50%; background: #75c994; content: ""; }
+.journal-next-up h3 { margin: 10px 0 3px; color: #fff; font-family: "Crimson Pro", serif; font-size: 27px; }
+.journal-next-up p { margin: 0; color: #d2e5d8; font-size: 14px; }
+.journal-next-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.journal-next-actions .button-primary { color: #0b3528; background: #f7f7f0; box-shadow: none; }
+.journal-next-actions .button-secondary { color: #fff; border-color: #ffffff55; background: transparent; }
+.journal-lesson-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.journal-lesson-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.journal-lesson-card.is-next { grid-column: span 1; }
+.journal-lesson-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; color: var(--ink-soft); font-family: "Spline Sans Mono", monospace; font-size: 11px; }
+.journal-lesson-card h4 { margin: 0 0 5px; color: var(--ink); font-family: "Crimson Pro", serif; font-size: 22px; }
+.journal-lesson-card p { margin: 0; color: var(--muted); font-size: 13px; }
+.journal-lesson-tag { padding: 4px 8px; border-radius: 999px; color: #16462f; background: #dff3e6; font-family: "Lato", sans-serif; font-size: 10px; font-weight: 700; }
+.journal-shell .editorial-side .editorial-panel { padding: 0 0 19px; }
+.journal-shell .editorial-side .editorial-panel + .editorial-panel { margin-top: 17px; padding-bottom: 19px; }
+.journal-shell .editorial-side .editorial-panel-head h3 { font-size: 22px; }
+
+@media (max-width: 780px) {
+  .journal-shell .sidebar { position: fixed; inset: 0 auto 0 0; width: min(290px, 84vw); height: 100vh; grid-template-columns: none; grid-template-rows: none; padding: 22px 16px 18px; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 10px 0 35px #082b1b35; }
+  .journal-shell .sidebar.sidebar-open { transform: translateX(0); }
+  .journal-shell .brand { min-height: 58px; }
+  .journal-shell .brand-copy small { display: block; }
+  .journal-shell .sidebar-nav { display: grid; overflow: visible; gap: 5px; border: 0; white-space: normal; }
+  .journal-shell .nav-item { min-height: 44px; font-size: 13px; }
+  .journal-shell .nav-item svg { display: block; }
+  .journal-shell .sidebar-bottom { display: block; }
+  .journal-shell .sidebar-footer { gap: 9px; }
+  .journal-shell .user-meta { display: block; }
+  .journal-shell .main-content { margin-left: 0; }
+  .journal-shell .topbar { min-height: 60px; padding: 8px 16px; }
+  .journal-shell .mobile-menu-button { display: grid; width: 40px; height: 40px; border: 0; }
+  .journal-shell .topbar-identity { display: none; }
+  .journal-shell .page-content { padding: 21px 16px 100px; }
+  .journal-shell .term-strip { margin-bottom: 14px; }
+  .journal-next-up { align-items: stretch; flex-direction: column; margin-bottom: 20px; padding: 17px; }
+  .journal-next-up h3 { font-size: 24px; }
+  .journal-next-actions { display: grid; grid-template-columns: 1fr; }
+  .journal-next-actions .button { width: 100%; }
+  .journal-lesson-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journal-lesson-card.is-next { grid-column: span 2; }
+  .student-mobile-nav { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 7px max(8px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 -5px 22px #1028190c; backdrop-filter: blur(14px); }
+  .student-mobile-link { display: grid; min-height: 48px; align-content: center; justify-items: center; gap: 3px; border-radius: 8px; color: var(--ink-soft); font-size: 10px; font-weight: 700; text-decoration: none; }
+  .student-mobile-link.active { color: #0b3528; background: #e0f1e6; }
+  html[data-theme="dark"] .student-mobile-link.active { color: #b9ecd3; background: #24392c; }
+}
+@media (max-width: 480px) {
+  .journal-shell .topbar h1 { font-size: 15px; }
+  .journal-lesson-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .journal-lesson-card { padding: 13px; }
+  .journal-lesson-card.is-next { grid-column: span 2; }
+  .journal-lesson-card h4 { font-size: 19px; }
+  .journal-lesson-card p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-shell .sidebar { transition: none; }
+}
+
+/* Glass surfaces for the student journal, matching the shared light/dark system. */
+.journal-shell .surface-card, .journal-shell .editorial-panel, .journal-shell .scheduling-surface, .journal-shell .empty-panel { border-color: rgba(255,255,255,.72); background: rgba(255,255,255,.72); box-shadow: 0 12px 34px rgba(23,62,43,.075); backdrop-filter: blur(16px) saturate(1.12); }
+.journal-shell .journal-timetable th { background: rgba(235,233,223,.82); backdrop-filter: blur(10px); }
+html[data-theme="dark"] .journal-shell .surface-card, html[data-theme="dark"] .journal-shell .editorial-panel, html[data-theme="dark"] .journal-shell .scheduling-surface, html[data-theme="dark"] .journal-shell .empty-panel { border-color: rgba(204,231,210,.14); background: rgba(24,34,27,.76); box-shadow: 0 15px 40px rgba(0,0,0,.2); }
+html[data-theme="dark"] .journal-shell .journal-timetable th { color: var(--ink-soft); background: rgba(32,41,35,.9); }
+@media (prefers-reduced-transparency: reduce) { .journal-shell .surface-card, .journal-shell .editorial-panel, .journal-shell .scheduling-surface, .journal-shell .empty-panel { backdrop-filter: none; background: var(--surface); } }

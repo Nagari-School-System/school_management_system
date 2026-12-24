@@ -35,6 +35,16 @@ class FinanceInvoiceAccessTests(TestCase):
         response = self.client.get("/api/finance/invoices/", **self._headers())
         self.assertEqual(response.status_code, 200)
         self.assertEqual([entry["number"] for entry in response.json()["results"]], ["PAY-INV-1"])
+        self.assertNotIn("student", response.json()["results"][0])
+        self.assertNotIn("class_name", response.json()["results"][0])
+
+    def test_accountant_sees_student_context_for_the_fee_ledger(self):
+        User.objects.create_user(username="bursar", password="pass12345", role="ACCOUNTANT")
+        response = self.client.get("/api/finance/invoices/", **self._headers("bursar"))
+        self.assertEqual(response.status_code, 200)
+        invoice = response.json()["results"][0]
+        self.assertEqual(invoice["student"], "payer")
+        self.assertEqual(invoice["class_name"], "JSS 1 A")
 
     def test_student_cannot_see_another_students_invoice(self):
         other = User.objects.create_user(username="other", password="pass12345", role="STUDENT")

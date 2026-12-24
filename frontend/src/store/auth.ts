@@ -14,6 +14,10 @@ function toSession(user: AuthenticatedUser): UserSession {
   return { username: user.username, displayName: user.full_name, role: user.role as Role, profileId: user.profile_id };
 }
 
+export function tutorialStorageKey(user: Pick<UserSession, "username" | "role">): string {
+  return `nagari_tutorial_complete_${user.role.toLowerCase()}_${encodeURIComponent(user.username.trim().toLowerCase())}`;
+}
+
 function readStoredSession(): UserSession | null {
   try {
     const value = localStorage.getItem("school_user");
@@ -45,8 +49,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   refreshToken: storedRefreshToken,
   setSession: (user, accessToken, refreshToken) => {
     const session = toSession(user);
-    const firstSignIn = localStorage.getItem("school_first_signin_complete") !== "true";
-    localStorage.setItem("school_first_signin_complete", "true");
+    const firstSignIn = localStorage.getItem(tutorialStorageKey(session)) !== "true";
     localStorage.setItem("school_user", JSON.stringify(session));
     localStorage.setItem("school_access_token", accessToken);
     localStorage.setItem("school_refresh_token", refreshToken);

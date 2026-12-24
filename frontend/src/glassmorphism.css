@@ -1,0 +1,340 @@
+/* Shared frosted-glass surface treatment. Keep controls and text fully legible. */
+:root {
+  --glass-surface: rgba(255,255,255,.76);
+  --glass-strong: rgba(255,255,255,.89);
+  --glass-edge: rgba(255,255,255,.82);
+  --glass-shadow: 0 14px 38px rgba(23,62,43,.09);
+}
+html[data-theme="dark"] {
+  --glass-surface: rgba(24,34,27,.78);
+  --glass-strong: rgba(19,28,22,.92);
+  --glass-edge: rgba(206,235,215,.14);
+  --glass-shadow: 0 16px 40px rgba(0,0,0,.28);
+}
+.app-shell, .access-page, .not-found-page {
+  background-image: radial-gradient(ellipse at 82% 6%, rgba(153,202,168,.14), transparent 32%), radial-gradient(ellipse at 12% 82%, rgba(216,198,146,.10), transparent 30%);
+}
+.surface-card, .empty-panel, .editorial-panel, .role-metric, .role-assessment-grid article,
+.teacher-home-section, .scheduling-surface, .seating-hall, .notification-panel, .tutorial-dialog,
+.not-found-card, .access-options section, .finance-summary, .finance-progress, .invoice-table-wrap,
+.invoice-card, .announcement-card, .family-settings, .publish-panel, .scanner-visual,
+.verification-card, .schedule-edit-dialog, .schedule-preview-dialog, .timetable-day-card,
+.exam-bento-overview {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.12);
+}
+.journal-shell .surface-card, .journal-shell .empty-panel, .journal-shell .editorial-panel, .journal-shell .scheduling-surface {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.12);
+}
+.surface-card, .editorial-panel, .role-metric, .role-assessment-grid article, .teacher-home-section,
+.scheduling-surface, .seating-hall, .finance-summary, .finance-progress, .invoice-card,
+.announcement-card, .family-settings, .publish-panel, .timetable-day-card, .exam-bento-overview {
+  border-radius: 15px;
+}
+.main-content > .topbar { background: var(--glass-strong); backdrop-filter: blur(18px) saturate(1.15); }
+.app-shell:not(.journal-shell) .sidebar, .journal-shell .sidebar {
+  background: linear-gradient(160deg, rgba(11,53,40,.96), rgba(7,40,30,.91));
+  box-shadow: 8px 0 30px rgba(7,40,30,.10);
+  backdrop-filter: blur(18px);
+}
+.ng-signin {
+  background: radial-gradient(ellipse at 84% 22%, rgba(199,226,208,.5), transparent 42%), linear-gradient(140deg, #f4f8f5, #edf3ef);
+}
+.ng-signin form {
+  padding: 38px clamp(24px, 3.5vw, 42px);
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 20px;
+  background: rgba(255,255,255,.70);
+  box-shadow: 0 20px 60px rgba(23,62,43,.10);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+.notification-panel, .tutorial-dialog, .schedule-edit-dialog, .schedule-preview-dialog {
+  background-color: var(--glass-strong);
+  box-shadow: 0 20px 60px rgba(12,41,28,.17);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+.timetable-bento { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.timetable-day-card { min-width: 0; padding: 17px; background: linear-gradient(145deg, rgba(255,255,255,.82), rgba(246,250,247,.62)); }
+.timetable-day-featured { grid-column: span 2; grid-row: span 2; background: linear-gradient(145deg, rgba(231,245,235,.90), rgba(255,255,255,.68)); }
+.timetable-day-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.timetable-day-card h3, .exam-bento-overview h3 { margin: 3px 0 0; color: var(--ink); font: 600 24px/1.1 "Crimson Pro", Georgia, serif; }
+.day-lesson-count { padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); background: rgba(255,255,255,.64); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.timetable-day-lessons { display: grid; gap: 8px; }
+.timetable-bento-lesson { display: grid; grid-template-columns: 74px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 13px; border: 1px solid rgba(216,230,220,.82); border-radius: 12px; background: rgba(255,255,255,.72); }
+.timetable-bento-time { color: var(--green-dark); font: 600 13px/1.4 "Source Code Pro", monospace; font-variant-numeric: tabular-nums; }
+.timetable-bento-detail { display: grid; min-width: 0; gap: 3px; }
+.timetable-bento-detail strong { overflow: hidden; color: var(--ink); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.timetable-bento-detail span, .timetable-bento-detail small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.timetable-bento-actions { display: flex; align-items: center; gap: 6px; }
+.timetable-bento-actions .timetable-edit-button { margin: 0; }
+.timetable-day-empty { margin: 0; padding: 15px; border: 1px dashed var(--line); border-radius: 11px; color: var(--muted); font-size: 11px; }
+.timetable-breaks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.timetable-breaks span { padding: 5px 7px; border: 1px solid rgba(192,151,86,.22); border-radius: 999px; color: #795b2f; background: rgba(255,245,225,.75); font-size: 9px; }
+
+/* Student overview: a roomy bento layout with quiet, readable glass cards. */
+.journal-shell .student-overview-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, .85fr);
+  grid-template-areas: "day fees" "day attendance" "day notices";
+  align-items: stretch;
+  gap: 16px;
+}
+.journal-shell .student-overview-grid > .day-section {
+  grid-area: day;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+.journal-shell .student-overview-grid > .editorial-side { display: contents; }
+.journal-shell .student-overview-grid > .editorial-side > .fee-panel { grid-area: fees; }
+.journal-shell .student-overview-grid > .editorial-side > .attendance-panel { grid-area: attendance; }
+.journal-shell .student-overview-grid > .editorial-side > .notices-panel { grid-area: notices; }
+.journal-shell .student-overview-grid > .editorial-side > .editorial-panel,
+.journal-shell .student-overview-grid > .editorial-side > .editorial-panel + .editorial-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 20px 21px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+.journal-shell .student-overview-grid .editorial-panel-head { margin-bottom: 14px; }
+.journal-shell .student-overview-grid .editorial-panel-head h3 { font-size: 22px; }
+.journal-shell .student-overview-grid .editorial-panel-head a { font-size: 12px; }
+.journal-shell .student-overview-grid .journal-exam {
+  margin-top: 22px;
+  padding: 17px 18px;
+  border: 1px solid color-mix(in srgb, var(--green) 14%, var(--glass-edge));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--green) 5%, var(--glass-surface));
+}
+.journal-shell .student-overview-grid .attendance-track { overflow: hidden; height: 7px; border-radius: 999px; }
+.journal-shell .student-overview-grid .attendance-track span { border-radius: inherit; }
+.journal-shell .student-overview-grid .notice-row { padding: 11px 0 2px; }
+.journal-shell .student-overview-grid .notice-row + .notice-row { margin-top: 9px; }
+.journal-shell .term-strip {
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(14px) saturate(1.08);
+}
+.journal-shell .term-strip > div { padding: 11px 15px; }
+.journal-shell .term-strip > div + div { border-left: 0; }
+html[data-theme="dark"] .journal-shell .student-overview-grid .journal-exam {
+  border-color: rgba(206,235,215,.12);
+  background: rgba(62,93,68,.2);
+}
+html[data-theme="dark"] .journal-shell .term-strip { border-color: var(--glass-edge); }
+@media (max-width: 1050px) {
+  .journal-shell .student-overview-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(270px, .8fr);
+    gap: 13px;
+  }
+  .journal-shell .student-overview-grid > .day-section { padding: 18px; }
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel,
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel + .editorial-panel { padding: 17px; }
+}
+@media (max-width: 780px) {
+  .journal-shell .student-overview-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "day day" "fees attendance" "notices notices";
+  }
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel,
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel + .editorial-panel { margin: 0; }
+}
+@media (max-width: 540px) {
+  .journal-shell .student-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "day" "fees" "attendance" "notices";
+    gap: 11px;
+  }
+  .journal-shell .student-overview-grid > .day-section { padding: 16px; border-radius: 15px; }
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel,
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel + .editorial-panel { padding: 16px; border-radius: 15px; }
+  .journal-shell .student-overview-grid .editorial-panel-head { flex-wrap: wrap; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .journal-shell .student-overview-grid > .day-section,
+  .journal-shell .student-overview-grid > .editorial-side > .editorial-panel,
+  .journal-shell .term-strip { background: var(--surface); backdrop-filter: none; }
+}
+.exam-bento-overview { padding: 17px; background: linear-gradient(125deg, rgba(234,245,236,.88), rgba(255,255,255,.64)); }
+.exam-bento-overview > header { margin-bottom: 12px; }
+.exam-bento-metrics { display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0,1fr)); gap: 9px; }
+.exam-bento-metrics article { display: grid; min-width: 0; gap: 6px; padding: 13px; border: 1px solid rgba(255,255,255,.78); border-radius: 12px; background: rgba(255,255,255,.64); }
+.exam-bento-metrics article span { color: var(--muted); font-size: 10px; }
+.exam-bento-metrics article strong { overflow: hidden; color: var(--ink); font-size: 12px; text-overflow: ellipsis; }
+.exam-bento-metrics .exam-bento-feature { background: rgba(219,239,224,.74); }
+html[data-theme="dark"] .app-shell, html[data-theme="dark"] .access-page, html[data-theme="dark"] .not-found-page { background-image: radial-gradient(ellipse at 80% 4%, rgba(77,132,91,.17), transparent 32%), radial-gradient(ellipse at 14% 85%, rgba(139,112,61,.08), transparent 30%); }
+html[data-theme="dark"] .ng-signin { background: radial-gradient(ellipse at 84% 22%, rgba(60,100,70,.42), transparent 42%), linear-gradient(140deg, #101612, #17221a); }
+html[data-theme="dark"] .ng-signin form { border-color: var(--glass-edge); background: var(--glass-surface); box-shadow: var(--glass-shadow); }
+html[data-theme="dark"] .ng-field input { background: rgba(18,26,20,.92); }
+html[data-theme="dark"] .surface-card, html[data-theme="dark"] .empty-panel, html[data-theme="dark"] .editorial-panel,
+html[data-theme="dark"] .role-metric, html[data-theme="dark"] .role-assessment-grid article, html[data-theme="dark"] .teacher-home-section,
+html[data-theme="dark"] .scheduling-surface, html[data-theme="dark"] .seating-hall, html[data-theme="dark"] .notification-panel,
+html[data-theme="dark"] .tutorial-dialog, html[data-theme="dark"] .not-found-card, html[data-theme="dark"] .access-options section,
+html[data-theme="dark"] .finance-summary, html[data-theme="dark"] .finance-progress, html[data-theme="dark"] .invoice-table-wrap,
+html[data-theme="dark"] .invoice-card, html[data-theme="dark"] .announcement-card, html[data-theme="dark"] .family-settings,
+html[data-theme="dark"] .publish-panel, html[data-theme="dark"] .scanner-visual, html[data-theme="dark"] .verification-card,
+html[data-theme="dark"] .schedule-edit-dialog, html[data-theme="dark"] .schedule-preview-dialog {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+}
+html[data-theme="dark"] .journal-shell .surface-card, html[data-theme="dark"] .journal-shell .empty-panel,
+html[data-theme="dark"] .journal-shell .editorial-panel, html[data-theme="dark"] .journal-shell .scheduling-surface {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+}
+html[data-theme="dark"] .timetable-day-card { background: linear-gradient(145deg, rgba(30,45,35,.88), rgba(21,31,24,.80)); }
+html[data-theme="dark"] .timetable-day-featured, html[data-theme="dark"] .exam-bento-overview { background: linear-gradient(140deg, rgba(34,61,42,.92), rgba(23,35,27,.80)); }
+html[data-theme="dark"] .timetable-bento-lesson, html[data-theme="dark"] .day-lesson-count, html[data-theme="dark"] .exam-bento-metrics article { border-color: var(--glass-edge); background: rgba(29,42,33,.84); }
+html[data-theme="dark"] .exam-bento-metrics .exam-bento-feature { background: rgba(40,69,48,.80); }
+html[data-theme="dark"] .timetable-breaks span { color: #ecd39b; border-color: rgba(232,191,114,.2); background: rgba(83,65,34,.4); }
+@media (max-width: 900px) { .timetable-bento { grid-template-columns: repeat(2, minmax(0,1fr)); } .timetable-day-featured { grid-column: span 2; grid-row: auto; } }
+@media (max-width: 600px) {
+  .timetable-bento { grid-template-columns: 1fr; gap: 10px; }
+  .timetable-day-featured { grid-column: auto; }
+  .timetable-day-card { padding: 14px; }
+  .timetable-bento-lesson { grid-template-columns: 68px minmax(0,1fr); }
+  .timetable-bento-actions { grid-column: 2; justify-content: flex-start; }
+  .exam-bento-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .exam-bento-feature { grid-column: span 2; }
+  .ng-signin form { width: min(27rem, 92%); padding: 26px 20px; border-radius: 16px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .surface-card, .editorial-panel, .role-metric, .teacher-home-section, .scheduling-surface, .seating-hall,
+  .notification-panel, .tutorial-dialog, .timetable-day-card, .exam-bento-overview, .ng-signin form { backdrop-filter: none; }
+}
+
+/* Student practice workspace: clear sections with breathing room between cards. */
+.journal-shell .student-practice-page .student-practice-banner {
+  min-height: 142px;
+  margin: 0 0 18px;
+  padding: 24px 27px;
+  border-radius: 18px;
+  background: linear-gradient(115deg, rgba(225,242,229,.8), var(--glass-surface) 62%);
+}
+.journal-shell .student-practice-page .student-practice-banner h3 {
+  margin: 6px 0;
+  color: var(--green-dark);
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: clamp(23px, 2vw, 29px);
+}
+.journal-shell .student-practice-page .student-practice-banner p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.journal-shell .student-practice-page .student-practice-banner > svg { color: var(--green); }
+.journal-shell .student-practice-page .student-practice-resume {
+  margin: 0 0 18px;
+  padding: 20px 23px;
+  border-radius: 17px;
+}
+.journal-shell .student-practice-page .student-practice-resume h3 {
+  margin: 4px 0 12px;
+  color: var(--green-dark);
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 24px;
+}
+.journal-shell .student-practice-page .student-practice-grid,
+.journal-shell .student-practice-page .student-practice-support {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+.journal-shell .student-practice-page .student-practice-card {
+  min-width: 0;
+  min-height: 225px;
+  gap: 12px;
+  padding: 22px;
+  border-radius: 18px;
+}
+.journal-shell .student-practice-page .student-practice-card.is-featured {
+  grid-column: 1 / -1;
+  min-height: 190px;
+  background: linear-gradient(125deg, rgba(224,241,228,.82), var(--glass-surface) 70%);
+}
+.journal-shell .student-practice-page .student-practice-card > svg { color: var(--green); }
+.journal-shell .student-practice-page .student-practice-card h3,
+.journal-shell .student-practice-page .student-practice-support h3 {
+  margin: 0;
+  color: var(--green-dark);
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 25px;
+  line-height: 1.15;
+}
+.journal-shell .student-practice-page .student-practice-card p,
+.journal-shell .student-practice-page .student-practice-support p,
+.journal-shell .student-practice-page .student-practice-support li {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.journal-shell .student-practice-page .student-practice-card .practice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: auto;
+  padding: 12px 0 2px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.journal-shell .student-practice-page .student-practice-card .button { justify-self: start; }
+.journal-shell .student-practice-page .student-practice-support { margin-top: 18px; }
+.journal-shell .student-practice-page .student-practice-support > article {
+  min-width: 0;
+  padding: 23px;
+  border-radius: 18px;
+}
+.journal-shell .student-practice-page .student-practice-support h3 { margin: 6px 0 13px; }
+.journal-shell .student-practice-page .student-practice-support ul { padding-left: 20px; }
+.journal-shell .student-practice-page .student-practice-support details {
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.journal-shell .student-practice-page .student-practice-support summary {
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+html[data-theme="dark"] .journal-shell .student-practice-page .student-practice-banner,
+html[data-theme="dark"] .journal-shell .student-practice-page .student-practice-card.is-featured {
+  background: linear-gradient(125deg, rgba(42,66,47,.82), var(--glass-surface) 72%);
+}
+@media (max-width: 760px) {
+  .journal-shell .student-practice-page .student-practice-grid,
+  .journal-shell .student-practice-page .student-practice-support { gap: 12px; }
+  .journal-shell .student-practice-page .student-practice-banner { padding: 20px; }
+  .journal-shell .student-practice-page .student-practice-card,
+  .journal-shell .student-practice-page .student-practice-support > article { padding: 18px; }
+}
+@media (max-width: 540px) {
+  .journal-shell .student-practice-page .student-practice-grid,
+  .journal-shell .student-practice-page .student-practice-support { grid-template-columns: minmax(0, 1fr); }
+  .journal-shell .student-practice-page .student-practice-card,
+  .journal-shell .student-practice-page .student-practice-card.is-featured { grid-column: auto; min-height: 0; }
+  .journal-shell .student-practice-page .student-practice-banner { align-items: flex-start; padding: 18px; }
+  .journal-shell .student-practice-page .student-practice-banner > svg { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .journal-shell .student-practice-page .student-practice-banner,
+  .journal-shell .student-practice-page .student-practice-resume,
+  .journal-shell .student-practice-page .student-practice-card,
+  .journal-shell .student-practice-page .student-practice-support > article { background: var(--surface); backdrop-filter: none; }
+}

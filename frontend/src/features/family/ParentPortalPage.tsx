@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CreditCard, GraduationCap, Library, RefreshCw, Route, Users } from "lucide-react";
 import { api } from "../../services/api";
+import { PageLoading } from "../../components/PageLoading";
 
 interface Child { id: number; name: string; admission_number: string; class: string; attendance: Record<string, number>; grades: { subject: string; assessment: string; score: string; max_score: string }[]; invoices: { number: string; balance: string; status: string; due_date: string | null }[]; library: { title: string; due_date: string; status: string }[]; transport: { route: string; pickup_stop: string } | null; calendar: { weekday: number; subject: string; start: string; end: string }[] }
 interface Preferences { attendance: boolean; results: boolean; fees: boolean; calendar: boolean }
@@ -32,7 +33,7 @@ export function ParentPortalPage() {
   return <section className="feature-page">
     <div className="page-intro"><span className="eyebrow">Family workspace</span><h2>Parent portal</h2><p>Review linked children one at a time. Access is limited by the active parent-student relationship.</p></div>
     {error && <div className="notice-card notice-error" role="alert">{error} <button className="text-button" onClick={() => void load()}><RefreshCw size={14} /> Retry</button></div>}
-    {loading ? <div className="surface-card empty-state">Loading linked children…</div> : !children.length ? <div className="surface-card empty-state"><Users size={28} /><h3>No linked children yet</h3><p>Ask a school administrator to create the parent-student link.</p></div> : <>
+    {loading ? <PageLoading label="Loading linked children and family information" variant="cards" rows={4} /> : !children.length ? <div className="surface-card empty-state"><Users size={28} /><h3>No linked children yet</h3><p>Ask a school administrator to create the parent-student link.</p></div> : <>
       <div className="child-switcher" role="tablist" aria-label="Linked children">{children.map((child) => <button key={child.id} role="tab" aria-selected={selected?.id === child.id} className={selected?.id === child.id ? "child-tab active" : "child-tab"} onClick={() => setSelectedId(child.id)}><strong>{child.name}</strong><span>{child.class} · {child.admission_number}</span></button>)}</div>
       {selected && <div className="family-grid">
         <section className="surface-card family-card"><GraduationCap size={20} /><span className="section-kicker">Published results</span><h3>{selected.grades.length} released result{selected.grades.length === 1 ? "" : "s"}</h3>{selected.grades.slice(0, 5).map((grade) => <div className="compact-row" key={`${grade.subject}-${grade.assessment}`}><span>{grade.subject} · {grade.assessment}</span><strong>{grade.score}/{grade.max_score}</strong></div>)}{!selected.grades.length && <p className="quiet-state">No published results are available.</p>}</section>

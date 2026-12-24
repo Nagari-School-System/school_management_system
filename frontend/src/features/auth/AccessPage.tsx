@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "../../components/ThemeToggle";
 
 export function AccessPage() {
   return <main className="access-page">
-    <header className="auth-header"><Link className="auth-wordmark" to="/login">Nagari<span className="wordmark-rule" aria-hidden="true" /></Link><Link to="/login">Sign in <span aria-hidden="true">↗</span></Link></header>
+    <header className="auth-header"><Link className="auth-wordmark" to="/login">Nagari<span className="wordmark-rule" aria-hidden="true" /></Link><div className="auth-header-actions"><ThemeToggle /><Link to="/login">Sign in</Link></div></header>
     <div className="access-content">
       <span className="section-kicker">GET ACCESS</span>
       <h1>Start with your school.</h1>

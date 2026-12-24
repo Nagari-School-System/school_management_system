@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArrowLeft, Home } from "lucide-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { AppLayout } from "./layouts/AppLayout";
 import { LoginPage } from "./features/auth/LoginPage";
 import { AccessPage } from "./features/auth/AccessPage";
@@ -23,6 +24,8 @@ import type { Role } from "./types";
 import "./styles.css";
 import "./visual-refresh.css";
 import "./journal.css";
+import "./theme.css";
+import "./glassmorphism.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
 const ACADEMIC_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"];
@@ -34,7 +37,7 @@ const OPERATIONS_ROLES: Role[] = ["SUPER_ADMIN", "PRINCIPAL", "HR"];
 function NotFoundPage() {
   const user = useAuthStore((state) => state.user);
   const home = user ? "/dashboard" : "/login";
-  return <main className="not-found-page"><div className="not-found-card"><span className="not-found-code">404</span><span className="eyebrow">Page not found</span><h1>This page isn’t on the timetable.</h1><p>The address may be old or mistyped. Head back to your Nagari workspace.</p><Link className="button button-primary" to={home}><Home size={16} /> Back to {user ? "overview" : "sign in"}</Link><button className="back-link" onClick={() => window.history.back()}><ArrowLeft size={15} /> Go to previous page</button></div></main>;
+  return <main className="not-found-page"><ThemeToggle /><div className="not-found-card"><span className="not-found-code">404</span><span className="eyebrow">Page not found</span><h1>This page isn’t on the timetable.</h1><p>The address may be old or mistyped. Head back to your Nagari workspace.</p><Link className="button button-primary" to={home}><Home size={16} /> Back to {user ? "overview" : "sign in"}</Link><button className="back-link" onClick={() => window.history.back()}><ArrowLeft size={15} /> Go to previous page</button></div></main>;
 }
 
 function useSessionExpiryHandler() {
